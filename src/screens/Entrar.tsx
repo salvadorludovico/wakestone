@@ -37,7 +37,7 @@ export function Entrar() {
     <main className="tela entrada">
       <div className="logo">
         <div className="elenco">{["louva", "sapo", "lagarto", "tartaruga"].map(c => <Sprite key={c} char={c} pose="idle" size={64} />)}</div>
-        <h1 className="px">Acordei</h1>
+        <h1 className="px">Wakestone</h1>
         <p>Quem acorda mais cedo?</p>
       </div>
       <div className="cartao">

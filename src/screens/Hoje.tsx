@@ -22,7 +22,7 @@ export function Hoje() {
   const podeDesfazer = !!meu && agora.getTime() - meu.at.getTime() < DESFAZER_MS;
 
   async function acordei() {
-    if (!navigator.onLine) return setErro("Sem conexão. O Acordei só vale com internet, porque a hora vem do servidor.");
+    if (!navigator.onLine) return setErro("Sem conexão. O Wakestone só vale com internet, porque a hora vem do servidor.");
     setOcupado(true); setErro("");
     try { await Promise.race([registrarAcordei(user!.uid, hoje), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 10000))]); }
     catch (e) {
@@ -43,7 +43,7 @@ export function Hoje() {
     <main className="tela">
       <header className="topo">
         <div>
-          <h1 className="px">Acordei</h1>
+          <h1 className="px">Wakestone</h1>
           <p className="data">{fmtData.format(agora)}</p>
         </div>
         <ContadorOuro />

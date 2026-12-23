@@ -1,4 +1,4 @@
-// Regras puras do Acordei: dia e hora de Brasília, início do dia, escudo de fim de semana, ranking, ouro e metas.
+// Regras puras do Wakestone: dia e hora de Brasília, início do dia, escudo de fim de semana, ranking, ouro e metas.
 // Sem Firebase aqui: tudo é função de dados, para testar sem rede (npm test). As regras do Firestore repetem a janela e o fuso.
 
 export const TZ = "America/Sao_Paulo";

@@ -4,7 +4,7 @@
 
 O app usa hoje o projeto Firebase **`lastset-gym-app`** (o do LastSet), com coleções separadas `acordei_users`, `acordei_usernames`, `acordei_checkins`, `acordei_metas` e `acordei_compras`. Motivo: o login por usuário e senha precisa do Firebase Auth inicializado, e num projeto novo isso exige um clique no console (Authentication, Começar) que a linha de comando não faz sem faturamento ligado.
 
-Já existe um projeto próprio, **`acordei-app`** (web app e Firestore criados, regras do Acordei publicadas). Para migrar quando o dono quiser:
+Já existe um projeto próprio, **`acordei-app`** (web app e Firestore criados, regras do Wakestone publicadas). Para migrar quando o dono quiser:
 
 1. Console do Firebase, projeto `acordei-app`, Authentication, "Começar", Sign-in method, ativar **E-mail/senha**.
 2. Authentication, Settings, Authorized domains: adicionar o domínio de produção.
@@ -14,13 +14,13 @@ As contas e os check-ins já criados no `lastset-gym-app` não migram sozinhos (
 
 ## Regras do Firestore (atenção: o banco é dividido)
 
-O Firestore tem um conjunto de regras por banco. No `lastset-gym-app`, as regras publicadas são as do LastSet **mais** o bloco do Acordei, e o bloco **vive dentro do `firestore.rules` do LastSet** (repositório `salvadorludovico/lastset`), depois da linha `===== Acordei`. O LastSet publica esse arquivo sozinho (GitHub Actions) a cada mudança no `main`, então o bloco precisa estar lá, senão a publicação o apaga.
+O Firestore tem um conjunto de regras por banco. No `lastset-gym-app`, as regras publicadas são as do LastSet **mais** o bloco do Wakestone, e o bloco **vive dentro do `firestore.rules` do LastSet** (repositório `salvadorludovico/lastset`), depois da linha `===== Acordei` (o marcador guarda o nome antigo, o script o procura assim). O LastSet publica esse arquivo sozinho (GitHub Actions) a cada mudança no `main`, então o bloco precisa estar lá, senão a publicação o apaga.
 
 **Mudou `firestore.rules` aqui? Copie para o LastSet também**, com o script, e abra um PR lá (a publicação sai quando ele entra no `main`):
 
 ```sh
 cd ../lastset && git switch -c regras-acordei origin/main && cd -
-node scripts/mesclar-regras.mjs ../lastset/firestore.rules --gravar   # troca o bloco do Acordei pelo atual
+node scripts/mesclar-regras.mjs ../lastset/firestore.rules --gravar   # troca o bloco do Wakestone pelo atual
 REGRAS=../lastset/firestore.rules npm run rules:test                  # as regras daqui contra o arquivo mesclado
 ```
 
@@ -40,4 +40,4 @@ Sem a nova senha, o script gera uma e mostra; passe-a à pessoa. Usa o login do 
 
 ## Publicação
 
-Vercel, projeto `acordei`, ligado ao repositório `salvadorludovico/acordei` (cada push no `main` publica). Variáveis de build `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` e `VITE_FIREBASE_APP_ID` (públicas por natureza). O domínio de produção precisa estar nos domínios autorizados do Firebase Auth do projeto em uso.
+Vercel, projeto `acordei`, ligado ao repositório `salvadorludovico/wakestone` (cada push no `main` publica). Endereços de produção: `wakestone.vercel.app` (o atual) e `acordei.vercel.app` (o antigo, mantido como segundo domínio, sem redirecionar: quem já entrou ou instalou por ele continua logado). Variáveis de build `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` e `VITE_FIREBASE_APP_ID` (públicas por natureza). O domínio de produção precisa estar nos domínios autorizados do Firebase Auth do projeto em uso.

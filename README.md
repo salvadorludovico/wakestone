@@ -1,4 +1,4 @@
-# Acordei
+# Wakestone
 
 Aplicativo web (PWA) para disputar com os amigos quem acorda mais cedo. Cada pessoa entra com usuário e senha, escolhe um personagem pixel art e toca no botão **Acordei!** quando levanta. A hora vem do servidor, ninguém digita horário.
 
@@ -8,6 +8,8 @@ Aplicativo web (PWA) para disputar com os amigos quem acorda mais cedo. Cada pes
 - Rodar e testar: [docs/desenvolvimento.md](docs/desenvolvimento.md).
 
 Feito com React 18, Vite, TypeScript, Firebase Auth e Firestore, na Vercel.
+
+No ar em <https://wakestone.vercel.app> (o endereço antigo, <https://acordei.vercel.app>, continua funcionando).
 
 ## Telas
 

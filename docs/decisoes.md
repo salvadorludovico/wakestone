@@ -2,6 +2,12 @@
 
 Tomadas sem consulta ao dono, que pediu para não ser perguntado. Para mudar uma, ajuste o código em `src/lib/dominio.ts`, as regras em `firestore.rules` e esta página.
 
+## Nome
+
+O app se chama **Wakestone** (escolha do dono; antes, Acordei). O nome novo vale para tudo o que a pessoa vê; o botão "Acordei!" continua, porque é a ação e não a marca.
+
+Ficaram com o nome antigo, de propósito: as coleções `acordei_*`, o e-mail interno `<usuario>@acordei.local`, os projetos Firebase (`acordei-app`, `demo-acordei` no emulador) e o marcador do bloco de regras no `firestore.rules` do LastSet (por isso o `firestore.rules` não mudou). Trocar exigiria mover dados reais e quebraria o login de quem já tem conta. O endereço `acordei.vercel.app` continua no ar, porque os amigos já têm esse link.
+
 ## Conta
 
 - Usuário e senha, sem e-mail. O usuário tem de 3 a 20 caracteres (`a-z`, `0-9`, `_`, `.`, sempre minúsculo) e é único: o Firebase Auth usa `<usuario>@acordei.local` e o Firestore guarda uma reserva em `acordei_usernames/<usuario>`, criada junto com o perfil e que as regras nunca deixam alterar.
@@ -66,9 +72,9 @@ Fantasia de jogo de cartas, em tom próprio: fundo roxo-marinho muito escuro, ma
 
 Contraste conferido (WCAG, mínimo AA de 4,5): texto/cartão 11,2; texto secundário/cartão 7,1 (6,0 no cartão destacado); dourado/cartão destacado 7,3; texto do botão/dourado 8,7 a 12,7; erro/cartão 6,7; azul/cartão 6,9.
 
-## Pendente: mudar o Acordei para um projeto Firebase próprio
+## Pendente: mudar o Wakestone para um projeto Firebase próprio
 
-Hoje o Acordei divide o `lastset-gym-app` e carrega o bloco de regras dentro do `firestore.rules` do LastSet (ver `docs/firebase.md`), o que obriga a copiar cada mudança de regra para lá. O projeto próprio `acordei-app` já existe, com os passos de migração em `docs/firebase.md`. O dono quer rever isso mais adiante; ideia ainda não decidida, nada a fazer agora.
+Hoje o Wakestone divide o `lastset-gym-app` e carrega o bloco de regras dentro do `firestore.rules` do LastSet (ver `docs/firebase.md`), o que obriga a copiar cada mudança de regra para lá. O projeto próprio `acordei-app` já existe, com os passos de migração em `docs/firebase.md`. O dono quer rever isso mais adiante; ideia ainda não decidida, nada a fazer agora.
 
 ## Meta: tirar e digitar
 

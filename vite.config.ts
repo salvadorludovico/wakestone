@@ -10,8 +10,8 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "apple-touch-icon.png"],
       manifest: {
-        name: "Acordei",
-        short_name: "Acordei",
+        name: "Wakestone",
+        short_name: "Wakestone",
         description: "Quem acorda mais cedo? Registre a hora em que você acordou e dispute com os amigos.",
         lang: "pt-BR",
         theme_color: "#15101f",

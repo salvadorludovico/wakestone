@@ -29,6 +29,8 @@ img.sprite { image-rendering: pixelated; flex: none; display: block; }
 .px { font-family: var(--px); font-weight: 400; line-height: 1.5; letter-spacing: 0; }
 h1.px { font-size: 18px; color: var(--ouro); text-shadow: 3px 3px 0 var(--line), var(--brilho); }
 .px.pequeno { font-size: 11px; }
+/* Em telas estreitas o nome divide a linha com o ouro e a chama. */
+@media (max-width: 359px) { .topo h1.px { font-size: 14px; } }
 
 .tela { max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 18px) 16px calc(92px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
 .tela.centro { align-items: center; justify-content: center; min-height: 100dvh; padding-bottom: 18px; }
