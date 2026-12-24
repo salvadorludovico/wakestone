@@ -37,7 +37,9 @@ export async function POST(req: Request): Promise<Response> {
     if (!(await marcar(`compra_${id}`))) return resposta(200, { enviados: 0 });
     const [todos, subs] = await Promise.all([pessoas(), inscricoes()]);
     const nick = todos.find(p => p.uid === uid)?.nick ?? "Alguém";
-    const enviados = await enviar(destinatarios(todos, "festa", uid), { tipo: "festa", corpo: `${nick} comprou ${itemDe(d.item)?.nome ?? d.item}`, url: "/#/mercador", ttl: 24 * 3600 }, subs);
+    // Item que veio do mural não está no catálogo: o nome é o da sugestão.
+    const item = itemDe(d.item)?.nome ?? (await ler("acordei_sugestoes", d.item))?.nome ?? d.item;
+    const enviados = await enviar(destinatarios(todos, "festa", uid), { tipo: "festa", corpo: `${nick} comprou ${item}`, url: "/#/mercador", ttl: 24 * 3600 }, subs);
     return resposta(200, { enviados });
   }
 
