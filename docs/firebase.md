@@ -35,7 +35,7 @@ As funções em `api/` falam com o Firebase pelas APIs REST **sem conta de servi
 Variáveis de produção na Vercel: `VITE_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `WAKESTONE_ROBO_SENHA`, `CRON_SECRET` (o mesmo valor no segredo `CRON_SECRET` do GitHub) e `VITE_DONO_UIDS` (quem vê e manda recados). `AVISOS_SOMENTE` (uids) restringe os destinatários, para testar no ar sem incomodar a turma; fora do teste, não existe.
 
 - Trocar as chaves VAPID derruba todas as inscrições: cada pessoa tem de desligar e ligar de novo.
-- Senha do robô perdida: `node scripts/redefinir-senha.mjs wakestone.robo <nova>` e atualizar a variável.
+- Senha do robô perdida: `node scripts/redefinir-senha.mjs wakestone.robo` (pede a nova no terminal) e pôr a mesma em `WAKESTONE_ROBO_SENHA`.
 - Migrando de projeto Firebase: criar o robô no projeto novo e trocar o uid em `firestore.rules`.
 
 ## Senha esquecida
