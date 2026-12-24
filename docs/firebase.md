@@ -33,10 +33,10 @@ No `acordei-app` basta `npx firebase-tools deploy --only firestore:rules --proje
 O app não tem recuperação de senha (a conta não tem e-mail). O dono redefine:
 
 ```sh
-GCLOUD_ACCOUNT=<conta dona do projeto> node scripts/redefinir-senha.mjs <usuario> [nova-senha]
+GCLOUD_ACCOUNT=<conta dona do projeto> node scripts/redefinir-senha.mjs <usuario>
 ```
 
-Sem a nova senha, o script gera uma e mostra; passe-a à pessoa. Usa o login do `gcloud` da conta dona do projeto.
+O script pede a nova senha no terminal (escondida, com confirmação, de 6 a 72 caracteres); ela não vai como argumento nem aparece na tela. Usa o login do `gcloud` da conta dona do projeto.
 
 ## Publicação
 
