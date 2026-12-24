@@ -77,7 +77,7 @@ Contraste conferido (WCAG, mínimo AA de 4,5): texto/cartão 11,2; texto secund�
 Aprovado pelo dono a partir de `docs/mockups/festival-inverno.md`, com o gorro a 10 de ouro. Datas, números e contas em `src/lib/dominio.ts` (`FESTIVAL`, `YETI`, `presenteDe`).
 
 - **Descanso na taverna:** os dias da festa não entram no ranking, que fica parado na foto de 23/12 e volta em 02/01. A sequência de metas não quebra; meta cumprida ainda soma e rende bônus.
-- **Yeti Dorminhoco:** dano 30 até 07:00, 25 até 09:00, 20 até 12:00, 15 depois. Vida de 120 por pessoa que registrou entre 10 e 23/12. Se cair até 01/01, quem atacou ganha +15 de ouro (num único dia) e o Troféu de Gelo.
+- **Yeti Dorminhoco:** dano 30 até 07:00, 25 até 09:00, 20 até 12:00, 15 depois. Vida de 80 por pessoa ativa, com pelo menos 2 check-ins entre 10 e 23/12 (o dono baixou de 120 em 24/12: joga praticamente só com o Paulo; um registro avulso não conta). Se cair até 01/01, quem atacou ganha +15 de ouro (num único dia) e o Troféu de Gelo.
 - **Presente:** um por dia de check-in, de 1 a 5 de ouro, calculado de pessoa e dia. Abrir é só de tela (fica no aparelho); o saldo do topo só o soma depois de aberto.
 - **Primeiro Sol de 2027:** medalha para quem registrar em 01/01 antes do meio-dia.
 - **Gorro de Inverno:** 10 de ouro, à venda só na festa, uma vez por pessoa (compra com id `<uid>_gorro`), fica para sempre; o Perfil liga e desliga (campo `gorro`).

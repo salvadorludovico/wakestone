@@ -58,7 +58,7 @@ export function CartaoYeti() {
               {YETI.danos.map(f => <div key={f.rotulo} className="ouro-lin"><span>{f.rotulo}</span><span className="mais">−{f.dano}</span></div>)}
               <div className="ouro-lin total"><span>Se cair até 01/01</span><span className="mais">+{YETI.premio} ouro</span></div>
             </div>
-            <p className="sub">Vida: {YETI.vidaPorPessoa} por pessoa que registrou entre 10 e 23/12.</p>
+            <p className="sub">Vida: {YETI.vidaPorPessoa} por pessoa que registrou pelo menos {YETI.minRegistros} vezes entre 10 e 23/12.</p>
           </Info>
         </div>
         <div className="vida" role="progressbar" aria-label="Vida do Yeti" aria-valuemin={0} aria-valuemax={y.max} aria-valuenow={y.hp}><i style={{ width: `${(y.hp / y.max) * 100}%` }} /></div>

@@ -62,7 +62,7 @@ export const emFestival = (day: string): boolean => day >= FESTIVAL.inicio && da
 /** O dia em que o ranking olha: durante a festa, a foto de 23/12. */
 export const diaDoRanking = (hoje: string): string => (emFestival(hoje) ? FESTIVAL.congelado : hoje);
 
-export const YETI = { vidaPorPessoa: 120, premio: 15, danos: [{ ate: 7 * 60, dano: 30, rotulo: "até 07:00" }, { ate: 9 * 60, dano: 25, rotulo: "até 09:00" }, { ate: 12 * 60, dano: 20, rotulo: "até 12:00" }, { ate: Infinity, dano: 15, rotulo: "depois" }] };
+export const YETI = { vidaPorPessoa: 80, minRegistros: 2, premio: 15, danos: [{ ate: 7 * 60, dano: 30, rotulo: "até 07:00" }, { ate: 9 * 60, dano: 25, rotulo: "até 09:00" }, { ate: 12 * 60, dano: 20, rotulo: "até 12:00" }, { ate: Infinity, dano: 15, rotulo: "depois" }] };
 export const danoDe = (at: Date): number => YETI.danos.find(f => Math.floor(minutosDoDia(at)) <= f.ate)!.dano;
 
 export interface Yeti {
@@ -73,10 +73,12 @@ export interface Yeti {
   /** Quem atacou (registrou em algum dia da festa). */
   atacantes: string[];
 }
-/** O Yeti é refeito dos check-ins: nada é guardado. Vida = 120 por pessoa que registrou entre 10 e 23/12. */
+/** O Yeti é refeito dos check-ins: nada é guardado. Vida = 80 por pessoa ativa: pelo menos 2 check-ins entre 10 e 23/12 (decisão do dono; um registro avulso não conta). */
 export function yeti(checkins: Checkin[]): Yeti {
-  const ativos = new Set(checkins.filter(c => c.day >= FESTIVAL.ativoDe && c.day <= FESTIVAL.congelado).map(c => c.uid));
-  const max = Math.max(1, ativos.size) * YETI.vidaPorPessoa;
+  const registros = new Map<string, number>();
+  for (const c of checkins) if (c.day >= FESTIVAL.ativoDe && c.day <= FESTIVAL.congelado) registros.set(c.uid, (registros.get(c.uid) ?? 0) + 1);
+  const ativos = [...registros.values()].filter(n => n >= YETI.minRegistros).length;
+  const max = Math.max(1, ativos) * YETI.vidaPorPessoa;
   const golpes = checkins.filter(c => emFestival(c.day)).sort((a, b) => a.at.getTime() - b.at.getTime());
   let hp = max, caiuEm: string | null = null;
   for (const c of golpes) {

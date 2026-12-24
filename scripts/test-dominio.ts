@@ -184,16 +184,16 @@ t("festival: sequência de metas não quebra, meta cumprida soma", () => {
 });
 t("Yeti: dano pela hora, vida por pessoa ativa, prêmio de 15 num dia só", () => {
   assert.deepEqual(["07:00", "07:01", "09:00", "09:01", "12:00", "12:01"].map(h => danoDe(em("2026-12-24", h))), [30, 25, 25, 20, 20, 15]);
-  const base = [C("ana", "2026-12-10", "06:00"), C("bia", "2026-12-23", "06:00"), C("velho", "2026-12-09", "06:00")];
-  assert.equal(yeti(base).max, 240);
+  const base = [C("ana", "2026-12-10", "06:00"), C("ana", "2026-12-11", "06:00"), C("bia", "2026-12-22", "06:00"), C("bia", "2026-12-23", "06:00"), C("avulso", "2026-12-19", "06:00"), C("velho", "2026-12-08", "06:00"), C("velho", "2026-12-09", "06:00")];
+  assert.equal(yeti(base).max, 160);
   const golpes = Array.from({ length: 4 }, (_, i) => [C("ana", `2026-12-${24 + i}`, "06:00"), C("bia", `2026-12-${24 + i}`, "06:00")]).flat();
   const y = yeti([...base, ...golpes]);
-  assert.deepEqual([y.hp, y.caiuEm], [0, "2026-12-27"]);
+  assert.deepEqual([y.hp, y.caiuEm], [0, "2026-12-26"]);
   assert.equal(trofeuDeGelo("ana", y), true);
   assert.equal(trofeuDeGelo("velho", y), false);
   const ouro = ouroDosDias("ana", [...base, ...golpes], []);
-  assert.deepEqual(ouro.filter(d => d.chefe).map(d => [d.day, d.chefe]), [["2026-12-27", 15]]);
-  assert.equal(yeti(base).hp, 240);
+  assert.deepEqual(ouro.filter(d => d.chefe).map(d => [d.day, d.chefe]), [["2026-12-26", 15]]);
+  assert.equal(yeti(base).hp, 160);
 });
 t("presente: 1 a 5 só na festa, sempre o mesmo, e conta no ouro", () => {
   const vistos = new Set<number>();
