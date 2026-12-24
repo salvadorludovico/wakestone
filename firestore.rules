@@ -84,7 +84,48 @@ service cloud.firestore {
       allow create, update: if acordeiLogado() && acordeiTemPerfil() && metaValida();
     }
 
-    // Mercador: uma compra por documento, criada pela própria pessoa, só de item do catálogo (CATALOGO em src/lib/dominio.ts) e pelo preço dele. Sem edição nem desfazer.
+    // Mural do Mercador: sugestão de item com preço. Limites em SUGESTAO (src/lib/dominio.ts). Mudou lá, mude aqui.
+    // Quem não fez a última oferta aceita ou contrapropõe (acrescenta uma oferta ao fim). Aceita, não muda mais. Só quem sugeriu retira, e antes do aceite.
+    match /acordei_sugestoes/{id} {
+      function aberta() { return !('aceitaPor' in resource.data); }
+      function ofertaValida(o) {
+        return o.keys().hasOnly(['uid', 'preco', 'recado'])
+          && o.uid == request.auth.uid
+          && o.preco is int && o.preco >= 1 && o.preco <= 200
+          && o.recado is string && o.recado.size() <= 40;
+      }
+      function novaSugestao() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'nome', 'detalhe', 'ofertas', 'at'])
+          && d.uid == request.auth.uid
+          && d.nome is string && d.nome.size() >= 2 && d.nome.size() <= 30
+          && d.detalhe is string && d.detalhe.size() <= 60
+          && d.ofertas is list && d.ofertas.size() == 1 && ofertaValida(d.ofertas[0])
+          && d.at == request.time;
+      }
+      function contraproposta() {
+        let antes = resource.data.ofertas;
+        let depois = request.resource.data.ofertas;
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ofertas'])
+          && depois is list && depois.size() == antes.size() + 1 && depois.size() <= 50
+          && depois[0:antes.size()] == antes
+          && antes[antes.size() - 1].uid != request.auth.uid
+          && ofertaValida(depois[antes.size()]);
+      }
+      function aceite() {
+        let antes = resource.data.ofertas;
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aceitaPor', 'aceitaNa'])
+          && request.resource.data.aceitaPor == request.auth.uid
+          && request.resource.data.aceitaNa == antes.size()
+          && antes[antes.size() - 1].uid != request.auth.uid;
+      }
+      allow read: if acordeiLogado();
+      allow create: if acordeiLogado() && acordeiTemPerfil() && novaSugestao();
+      allow update: if acordeiLogado() && acordeiTemPerfil() && aberta() && (contraproposta() || aceite());
+      allow delete: if acordeiLogado() && aberta() && resource.data.uid == request.auth.uid;
+    }
+
+    // Mercador: uma compra por documento, criada pela própria pessoa, de item do catálogo (CATALOGO em src/lib/dominio.ts) ou de sugestão aceita no mural, pelo preço dele. Sem edição nem desfazer.
     // Lacuna conhecida: as regras não somam o ouro de ninguém (o saldo vem dos check-ins e das metas, que o Firestore não consegue ler em conta), então "tem saldo" é conferido no app. É um app de amigos; ver docs/decisoes.md.
     match /acordei_compras/{id} {
       // Gorro de Inverno: só de 24/12 a 01/01 (meia-noite de Brasília, UTC-3) e uma vez por pessoa (id uid_gorro, sem edição).
@@ -92,7 +133,14 @@ service cloud.firestore {
       function itemValido() {
         let d = request.resource.data;
         return (d.item == 'magicka' && d.preco == 25)
-          || (d.item == 'gorro' && d.preco == 10 && id == request.auth.uid + '_gorro' && festaAberta());
+          || (d.item == 'gorro' && d.preco == 10 && id == request.auth.uid + '_gorro' && festaAberta())
+          || itemDoMural();
+      }
+      // O id do catálogo fica de fora: uma sugestão chamada "magicka" não muda o preço do catálogo.
+      function itemDoMural() {
+        let d = request.resource.data;
+        let s = get(/databases/$(database)/documents/acordei_sugestoes/$(d.item)).data;
+        return !(d.item in ['magicka', 'gorro']) && 'aceitaPor' in s && d.preco == s.ofertas[s.ofertas.size() - 1].preco;
       }
       allow read: if acordeiLogado();
       allow create: if acordeiLogado() && acordeiTemPerfil()

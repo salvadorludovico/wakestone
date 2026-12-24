@@ -7,13 +7,14 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import { desligarAvisos, pedirAviso } from "./push";
-import { addDays, dayKey, emailDe, itemDe, type Checkin, type Compra, type Meta, type Perfil, type TipoAviso } from "./dominio";
+import { addDays, dayKey, emailDe, type Checkin, type Compra, type Item, type Meta, type Oferta, type Perfil, type Sugestao, type TipoAviso } from "./dominio";
 
 const USERS = "acordei_users";
 const NAMES = "acordei_usernames";
 const CHECKINS = "acordei_checkins";
 const METAS = "acordei_metas";
 const COMPRAS = "acordei_compras";
+const SUGESTOES = "acordei_sugestoes";
 
 interface Dados {
   /** undefined enquanto o Firebase ainda responde; null = ninguém logado */
@@ -25,6 +26,7 @@ interface Dados {
   checkins: Checkin[];
   metas: Meta[];
   compras: Compra[];
+  sugestoes: Sugestao[];
   agora: Date;
   hoje: string;
 }
@@ -41,6 +43,7 @@ export function DadosProvider({ children }: { children: ReactNode }) {
   const [checkins, setCheckins] = useState<Checkin[]>([]);
   const [metas, setMetas] = useState<Meta[]>([]);
   const [compras, setCompras] = useState<Compra[]>([]);
+  const [sugestoes, setSugestoes] = useState<Sugestao[]>([]);
   const [agora, setAgora] = useState(() => new Date());
 
   useEffect(() => onAuthStateChanged(auth, setUser), []);
@@ -53,7 +56,7 @@ export function DadosProvider({ children }: { children: ReactNode }) {
   const hoje = dayKey(agora);
 
   useEffect(() => {
-    if (!uid) { setPerfis(undefined); setCheckins([]); setMetas([]); setCompras([]); return; }
+    if (!uid) { setPerfis(undefined); setCheckins([]); setMetas([]); setCompras([]); setSugestoes([]); return; }
     return onSnapshot(collection(db, USERS), snap => {
       setPerfis(snap.docs.map(d => ({ uid: d.id, ...(d.data() as Omit<Perfil, "uid">) })));
     });
@@ -86,8 +89,18 @@ export function DadosProvider({ children }: { children: ReactNode }) {
     });
   }, [uid]);
 
+  useEffect(() => {
+    if (!uid) return;
+    return onSnapshot(collection(db, SUGESTOES), snap => {
+      setSugestoes(snap.docs.map(d => {
+        const x = d.data({ serverTimestamps: "estimate" }) as Omit<Sugestao, "id" | "at"> & { at: Timestamp };
+        return { ...x, id: d.id, at: x.at.toDate() };
+      }).sort((a, b) => b.at.getTime() - a.at.getTime()));
+    });
+  }, [uid]);
+
   const perfil = uid ? (perfis === undefined ? undefined : perfis.find(p => p.uid === uid) ?? null) : null;
-  const value = useMemo(() => ({ user, perfil, perfis: perfis ?? [], checkins, metas, compras, agora, hoje }), [user, perfil, perfis, checkins, metas, compras, agora, hoje]);
+  const value = useMemo(() => ({ user, perfil, perfis: perfis ?? [], checkins, metas, compras, sugestoes, agora, hoje }), [user, perfil, perfis, checkins, metas, compras, sugestoes, agora, hoje]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -130,11 +143,18 @@ export const salvarMeta = (uid: string, hoje: string, min: number) => {
 
 // ---------- Mercador ----------
 /** O saldo é conferido no app (as regras não somam ouro). A compra não tem volta. */
-export const comprar = async (uid: string, itemId: string) => {
-  const item = itemDe(itemId);
-  if (!item) throw new Error("item desconhecido");
+export const comprar = async (uid: string, item: Pick<Item, "id" | "preco" | "sazonal">) => {
   // Item sazonal é um por pessoa: o id fixo faz as regras recusarem a segunda compra.
   const ref = item.sazonal ? doc(db, COMPRAS, `${uid}_${item.id}`) : doc(collection(db, COMPRAS));
   await setDoc(ref, { uid, item: item.id, preco: item.preco, at: serverTimestamp() });
   void pedirAviso({ tipo: "compra", id: ref.id });
 };
+
+// ---------- Mural ----------
+export const sugerir = (uid: string, nome: string, detalhe: string, preco: number) =>
+  setDoc(doc(collection(db, SUGESTOES)), { uid, nome, detalhe, ofertas: [{ uid, preco, recado: "" }], at: serverTimestamp() });
+/** As regras só aceitam acrescentar uma oferta ao fim. O arrayUnion não repete uma oferta idêntica a uma antiga, por isso a lista vai inteira. */
+export const contrapropor = (s: Sugestao, oferta: Oferta) => updateDoc(doc(db, SUGESTOES, s.id), { ofertas: [...s.ofertas, oferta] });
+/** `aceitaNa` diz qual oferta a pessoa viu: se chegou outra no meio, as regras recusam. */
+export const aceitar = (uid: string, s: Sugestao) => updateDoc(doc(db, SUGESTOES, s.id), { aceitaPor: uid, aceitaNa: s.ofertas.length });
+export const retirar = (s: Sugestao) => deleteDoc(doc(db, SUGESTOES, s.id));

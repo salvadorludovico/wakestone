@@ -12,6 +12,8 @@ const GRADES = {
   bolsa: ["....xxx....", "...x...x...", "...x...x...", "..xxxxxxx..", ".xxxxxxxxx.", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", ".xxxxxxxxx.", "..xxxxxxx.."],
   info: ["..xxxxxxx..", ".x.......x.", "x....x....x", "x.........x", "x....x....x", "x....x....x", "x....x....x", "x....x....x", ".x.......x.", "..xxxxxxx..", "..........."],
   relogio: ["..xxxxxxx..", ".x.......x.", "x....x....x", "x....x....x", "x....x....x", "x....xxx..x", "x.........x", "x.........x", ".x.......x.", "..xxxxxxx..", "..........."],
+  mais: ["...........", "....xxx....", "....xxx....", "....xxx....", ".xxxxxxxxx.", ".xxxxxxxxx.", ".xxxxxxxxx.", "....xxx....", "....xxx....", "....xxx....", "..........."],
+  pergaminho: [".xxxxxxxxx.", "x.........x", ".xxxxxxxxx.", "..x.....x..", "..x.xxx.x..", "..x.....x..", "..x.xxx.x..", "..x.....x..", ".xxxxxxxxx.", "x.........x", ".xxxxxxxxx."],
   coroa: ["x....x....x", "xx..xxx..xx", "xxx.xxx.xxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "...........", "...........", "...........", "..........."]
 } as const;
 export type NomeIcone = keyof typeof GRADES;

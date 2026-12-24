@@ -195,6 +195,26 @@ textarea { font: inherit; font-size: 16px; background: var(--bg); border: 3px so
 .item-base .botao { margin: 0; }
 .aviso-ok { color: var(--verde); font-size: 14px; }
 
+/* Mural: sugestões de itens para o Mercador */
+.item-texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cab-mural { display: flex; align-items: center; gap: 6px; }
+.cab-mural .titulo-secao { margin: 0; }
+.mais-item { width: 44px; height: 44px; display: grid; place-items: center; }
+.pedido { display: flex; flex-direction: column; gap: 8px; }
+.pedido-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.pedido-topo > div { min-width: 0; overflow-wrap: anywhere; }
+.pedido-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.autor { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--tx2); }
+.autor small { display: block; font-size: 12px; overflow-wrap: anywhere; }
+.recado { font-size: 14px; color: var(--ouro); overflow-wrap: anywhere; }
+.trilha { background: none; border: 0; padding: 8px 0; font-size: 13px; color: var(--tx2); }
+.pedido-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.pedido-acoes .botao { margin: 0 0 5px; align-self: center; }
+.pedido-acoes .link { margin-left: auto; }
+.espera { font-size: 13px; color: var(--tx2); }
+.preco-campo { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.preco-campo input { width: 4.5ch; box-sizing: content-box; font-family: var(--px); font-size: 24px; text-align: center; color: var(--ouro); }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* Ícone de informação, relógio da meta, vazios */

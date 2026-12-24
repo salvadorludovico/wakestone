@@ -1,6 +1,6 @@
 // Teste das regras puras (npm test). Sem dependências: node --experimental-strip-types.
 import assert from "node:assert/strict";
-import { dayKey, minutosDoDia, fmtMin, addDays, weekday, isDiaBlindavel, estadoJanela, ranking, bonusMeta, metaDoDia, parseHora, SEM_META, ouroDosDias, ouroGanho, saldoOuro, sequenciaMeta, type Meta, type Compra, vencedoresPorDia, linhas, emFestival, diaDoRanking, yeti, danoDe, presenteDe, primeiroSol, trofeuDeGelo, temGorro, usaGorro, aVenda, itemDe, normalizaUsuario, USUARIO_RE, type Perfil, type Checkin, metaALembrar, textoAcordou, querAviso, ehDono, endpointValido } from "../src/lib/dominio.ts";
+import { dayKey, minutosDoDia, fmtMin, addDays, weekday, isDiaBlindavel, estadoJanela, ranking, bonusMeta, metaDoDia, parseHora, SEM_META, ouroDosDias, ouroGanho, saldoOuro, sequenciaMeta, type Meta, type Compra, vencedoresPorDia, linhas, emFestival, diaDoRanking, yeti, danoDe, presenteDe, primeiroSol, trofeuDeGelo, temGorro, usaGorro, aVenda, itemDe, normalizaUsuario, USUARIO_RE, type Perfil, type Checkin, metaALembrar, textoAcordou, querAviso, ehDono, endpointValido, ofertaAtual, podeResponder, podeRetirar, prateleira, type Sugestao } from "../src/lib/dominio.ts";
 
 let n = 0;
 const t = (nome: string, f: () => void) => { f(); n++; console.log("ok", nome); };
@@ -256,6 +256,20 @@ t("avisos: preferências, dono e endereços aceitos", () => {
   assert.equal(endpointValido("https://updates.push.services.mozilla.com/wpush/v2/x"), true);
   assert.equal(endpointValido("https://evil.com/fcm.googleapis.com/x"), false);
   assert.equal(endpointValido("http://fcm.googleapis.com/x"), false);
+});
+t("mural: quem responde, quem retira e o que vai para a prateleira", () => {
+  const s: Sugestao = { id: "s1", uid: "ana", nome: "Café", detalhe: "", ofertas: [{ uid: "ana", preco: 30, recado: "" }, { uid: "bia", preco: 15, recado: "vale 15" }], at: new Date() };
+  assert.equal(ofertaAtual(s).preco, 15);
+  assert.deepEqual(["ana", "bia", "caio"].map(u => podeResponder(s, u)), [true, false, true]);
+  assert.deepEqual(["ana", "bia"].map(u => podeRetirar(s, u)), [true, false]);
+  assert.equal(itemDe("s1", [s]), undefined);
+  assert.equal(prateleira([s], "2026-12-20").some(p => p.id === "s1"), false);
+  const aceita = { ...s, aceitaPor: "ana" };
+  assert.deepEqual([podeResponder(aceita, "caio"), podeRetirar(aceita, "ana")], [false, false]);
+  assert.deepEqual(prateleira([aceita], "2026-12-20").map(p => p.id), ["magicka", "s1"]);
+  assert.deepEqual(prateleira([aceita], "2026-12-25").map(p => p.id), ["gorro", "magicka", "s1"]);
+  assert.deepEqual(itemDe("s1", [aceita]), { id: "s1", nome: "Café", texto: "", preco: 15, sugestao: { autor: "ana", recado: "vale 15" } });
+  assert.equal(itemDe("magicka", [{ ...aceita, id: "magicka" }])!.preco, 25);
 });
 
 console.log(`${n} grupos de teste passaram`);
