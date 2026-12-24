@@ -1,0 +1,26 @@
+# Lembrete da meta: chama o app de 5 em 5 minutos, das 03:00 às 13:59 de Brasília (06 às 16 UTC).
+# O agendador do GitHub atrasa e às vezes pula execuções, por isso cada execução repete a chamada por quase uma hora e a seguinte a substitui.
+# Atenção: o GitHub desliga agendamentos de repositório público parado há 60 dias (religar na aba Actions).
+name: lembretes
+on:
+  schedule:
+    - cron: "*/15 6-16 * * *"
+  workflow_dispatch:
+concurrency:
+  group: lembretes
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  chamar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Chamar /api/lembretes
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          for i in $(seq 1 11); do
+            curl -fsS -m 30 -X POST -H "authorization: Bearer $CRON_SECRET" https://wakestone.vercel.app/api/lembretes || echo "::warning::chamada falhou"
+            echo
+            [ "$i" = 11 ] || sleep 300
+          done

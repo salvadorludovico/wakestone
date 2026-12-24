@@ -4,6 +4,7 @@ import { DESFAZER_MS, JANELA, estadoJanela, fmtMin, isDiaBlindavel, minutosDoDia
 import { irPara } from "../lib/route";
 import { Cartao, Escudo, Icone, Sprite, Titulo } from "../components/ui";
 import { ContadorOuro } from "../components/Ouro";
+import { ConviteAvisos } from "../components/Avisos";
 import { CartaoYeti, Faixa, Medalha, Presente, TrofeuGanho } from "../components/Festa";
 
 const fmtData = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" });
@@ -82,6 +83,8 @@ export function Hoje() {
         )}
         {erro && <p className="erro" role="alert">{erro}</p>}
       </Cartao>
+
+      {meu && <ConviteAvisos />}
 
       {festa && meu && <Presente />}
       {festa && <TrofeuGanho />}

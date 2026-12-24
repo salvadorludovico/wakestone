@@ -83,7 +83,9 @@ button.cartao.clicavel:active { transform: translateY(3px); box-shadow: 0 1px 0 
 .form { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 label, .campo { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--tx2); }
 input { background: var(--bg); border: 3px solid var(--line); border-radius: 6px; padding: 11px 12px; font-size: 16px; color: var(--tx); width: 100%; }
-input:focus { outline: 3px solid var(--ouro); outline-offset: 0; }
+input:focus, textarea:focus { outline: 3px solid var(--ouro); outline-offset: 0; }
+textarea { font: inherit; font-size: 16px; background: var(--bg); border: 3px solid var(--line); border-radius: 6px; padding: 11px 12px; color: var(--tx); width: 100%; resize: vertical; }
+.contagem { align-self: flex-end; font-size: 12px; }
 .bloco { display: flex; flex-direction: column; gap: 10px; }
 
 /* Abas de dois itens (Entrar/Criar, 7/30 dias) */

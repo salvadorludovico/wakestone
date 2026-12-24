@@ -84,6 +84,25 @@ Aprovado pelo dono a partir de `docs/mockups/festival-inverno.md`, com o gorro a
 - **Neve:** 26 flocos atrás do conteúdo (`src/components/Neve.tsx`), só na festa, parados com a aba escondida e desligados com "reduzir movimento".
 - Nada do festival é guardado além da compra do gorro e do campo `gorro`: tudo sai dos check-ins. Depois de 02/01 o código fica inerte.
 
+## Avisos (notificações push)
+
+Pedido do dono em 24/12/2026. Web Push com chaves VAPID, enviado por funções da Vercel (`api/`); nada de Cloud Functions, que pedem faturamento. Textos e contas em `src/lib/dominio.ts` (seção Avisos), envio em `api/_avisos.ts`.
+
+| Aviso | Quando | Para quem | Chave no Perfil |
+| --- | --- | --- | --- |
+| "Paulo acordou às 06:42 e tirou 30 do Yeti" | logo depois do check-in (o Yeti só aparece na festa e enquanto está de pé; em 01/01 antes do meio-dia vira "ganhou o Primeiro Sol de 2027") | os outros | Quem acordou |
+| "Sua meta é 06:00. Já acordou?" | na hora da meta, sem check-in no dia; nunca em sábado ou domingo blindados | só a pessoa | Lembrete da meta |
+| "O Yeti caiu!" | no golpe que derruba | todos | Festa e Mercador |
+| "Primeiro Sol de 2027" | 01/01, a partir das 07:00 | quem ainda não acordou | Festa e Mercador |
+| "Badô comprou Noite de Magicka" | logo depois da compra | os outros | Festa e Mercador |
+| "Recado de Badô" | quando o dono manda, em Perfil, "Mandar recado" | todos, o dono incluído | Recados |
+
+- A chave "Neste aparelho" é por aparelho; os quatro tipos valem para a conta (campo `avisos` do perfil, ausente = ligado). Sair da conta desliga os avisos do aparelho.
+- Cada aviso sai uma vez só (`acordei_avisos`). Desfazer o "Acordei!" não recolhe o aviso já enviado, e registrar de novo não manda outro.
+- O app pede o aviso depois de gravar; o servidor confere o token de quem chama e que o check-in ou a compra existe. Se a chamada falhar, o registro vale e o aviso se perde.
+- O convite para ligar aparece uma vez, depois de um "Acordei!". No iPhone só existe com o app na Tela de Início (iOS 16.4 ou mais novo), e a tela diz isso.
+- **Agendador:** GitHub Actions (`.github/workflows/lembretes.yml`), porque o cron do plano grátis da Vercel roda uma vez por dia. O GitHub atrasa; o lembrete ainda sai até 90 minutos depois da meta, e cada check-in de alguém também confere os lembretes.
+
 ## Pendente: mudar o Wakestone para um projeto Firebase próprio
 
 Hoje o Wakestone divide o `lastset-gym-app` e carrega o bloco de regras dentro do `firestore.rules` do LastSet (ver `docs/firebase.md`), o que obriga a copiar cada mudança de regra para lá. O projeto próprio `acordei-app` já existe, com os passos de migração em `docs/firebase.md`. O dono quer rever isso mais adiante; ideia ainda não decidida, nada a fazer agora.

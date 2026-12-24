@@ -20,6 +20,8 @@ export interface Perfil {
   shield: boolean;
   /** Falso tira o gorro comprado; ausente, usa. */
   gorro?: boolean;
+  /** Tipos de aviso desligados no Perfil; ausente = ligado. */
+  avisos?: Partial<Record<TipoAviso, boolean>>;
 }
 export interface Checkin {
   uid: string;
@@ -307,3 +309,50 @@ export function sequenciaMeta(perfil: Pick<Perfil, "uid" | "shield">, checkins: 
   }
   return seq;
 }
+
+// ---------- Avisos (notificações push) ----------
+// Só as contas: quem envia é o servidor (api/). Os tipos também estão em firestore.rules.
+
+export const TIPOS_AVISO = [
+  { id: "acordou", rotulo: "Quem acordou" },
+  { id: "meta", rotulo: "Lembrete da meta" },
+  { id: "festa", rotulo: "Festa e Mercador" },
+  { id: "recado", rotulo: "Recados" }
+] as const;
+export type TipoAviso = (typeof TIPOS_AVISO)[number]["id"];
+export const querAviso = (p: Pick<Perfil, "avisos">, tipo: TipoAviso): boolean => p.avisos?.[tipo] !== false;
+
+/** Tamanho máximo do recado que o dono manda para todos. */
+export const RECADO_MAX = 180;
+
+/** O lembrete sai na hora da meta; a folga cobre o atraso do agendador. */
+export const LEMBRETE_FOLGA_MIN = 90;
+/** O aviso do Primeiro Sol sai em 01/01 de manhã, das 07:00 às 11:00. */
+export const AVISO_PRIMEIRO_SOL = { de: 7 * 60, ate: 11 * 60 };
+
+/** A meta de `p` acabou de chegar, ainda não houve check-in hoje e o dia não está blindado? Devolve a meta, ou null. */
+export function metaALembrar(p: Pick<Perfil, "uid" | "shield">, metas: Meta[], checkins: Checkin[], agora: Date): number | null {
+  const hoje = dayKey(agora);
+  const meta = metaDoDia(metas, p.uid, hoje);
+  if (meta === null || !conta(p, hoje)) return null;
+  const min = Math.floor(minutosDoDia(agora));
+  if (min < meta || min >= meta + LEMBRETE_FOLGA_MIN) return null;
+  return checkins.some(c => c.uid === p.uid && c.day === hoje) ? null : meta;
+}
+
+/** Texto de "alguém acordou". `checkins` são os do Yeti (desde FESTIVAL.ativoDe), com o próprio `c` junto. */
+export function textoAcordou(nick: string, c: Checkin, checkins: Checkin[]): string {
+  const base = `${nick} acordou às ${fmtMin(Math.floor(minutosDoDia(c.at)))}`;
+  if (!emFestival(c.day)) return base;
+  if (primeiroSol(c.uid, [c])) return `${base} e ganhou o Primeiro Sol de 2027`;
+  // Só fala do Yeti se ele ainda estava de pé antes deste golpe.
+  const antes = yeti(checkins.filter(o => !(o.uid === c.uid && o.day === c.day) && o.at <= c.at));
+  return antes.hp > 0 ? `${base} e tirou ${danoDe(c.at)} do Yeti` : base;
+}
+
+/** O dono (quem manda recados): uids separados por vírgula em VITE_DONO_UIDS. */
+export const ehDono = (uid: string, lista: string | undefined): boolean => !!lista && lista.split(",").map(x => x.trim()).includes(uid);
+
+/** Só os serviços de push dos navegadores: o servidor não faz pedido para endereço qualquer. A mesma conta está em firestore.rules. */
+export const ENDPOINT_RE = /^https:\/\/([a-z0-9-]+\.)*(fcm\.googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)\/.+$/;
+export const endpointValido = (e: unknown): e is string => typeof e === "string" && e.length <= 1000 && ENDPOINT_RE.test(e);
