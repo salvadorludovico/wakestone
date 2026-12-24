@@ -5,6 +5,8 @@ service cloud.firestore {
     function acordeiLogado() {
       return request.auth != null && request.auth.token.email.matches('^[a-z0-9_.]{3,20}@acordei[.]local$');
     }
+    // Conta do servidor de avisos (api/_firebase.ts): lê as inscrições de push e marca o que já foi enviado.
+    function acordeiRobo() { return acordeiLogado() && request.auth.uid == 'slr3ZMFFCNVg8ywSzOzzY7gOtuw1'; }
     function acordeiTemPerfil() { return exists(/databases/$(database)/documents/acordei_users/$(request.auth.uid)); }
 
     // Reserva do usuário: um documento por nome, criado uma vez e nunca alterado. Garante nome único.
@@ -21,12 +23,15 @@ service cloud.firestore {
     match /acordei_users/{uid} {
       function perfilValido() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['username', 'nick', 'char', 'shield', 'gorro', 'grupo', 'createdAt'])
+        return d.keys().hasOnly(['username', 'nick', 'char', 'shield', 'gorro', 'avisos', 'grupo', 'createdAt'])
           && d.username == request.auth.token.email.split('@')[0]
           && d.nick is string && d.nick.size() >= 2 && d.nick.size() <= 20
           && d.char in ['louva', 'sapo', 'lagarto', 'tartaruga', 'gnomo', 'orc', 'anao', 'goblin', 'escudeiro', 'feiticeira', 'cavaleiro', 'arqueira', 'domador', 'esqueleto']
           && d.shield is bool
           && (!('gorro' in d) || d.gorro is bool)
+          // Tipos de aviso ligados ou desligados (TIPOS_AVISO em src/lib/dominio.ts).
+          && (!('avisos' in d) || (d.avisos is map && d.avisos.keys().hasOnly(['acordou', 'meta', 'festa', 'recado'])
+            && d.avisos.get('acordou', true) is bool && d.avisos.get('meta', true) is bool && d.avisos.get('festa', true) is bool && d.avisos.get('recado', true) is bool))
           && d.grupo == 'global';
       }
       allow read: if acordeiLogado();
@@ -95,6 +100,31 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && itemValido()
         && request.resource.data.at == request.time;
+    }
+
+    // Inscrições de push, uma por aparelho (id uid_<sha256 do endereço>). Cada pessoa só grava e lê a própria; o servidor lê e apaga as mortas.
+    // O endereço tem de ser de um serviço de push de navegador (ENDPOINT_RE em src/lib/dominio.ts).
+    match /acordei_push/{id} {
+      function inscricaoValida() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'endpoint', 'p256dh', 'auth', 'at'])
+          && d.uid == request.auth.uid
+          && id.matches(request.auth.uid + '_[0-9a-f]{64}')
+          && d.endpoint is string && d.endpoint.size() <= 1000
+          && d.endpoint.matches('https://([a-z0-9-]+[.])*(fcm[.]googleapis[.]com|push[.]apple[.]com|push[.]services[.]mozilla[.]com|notify[.]windows[.]com)/.+')
+          && d.p256dh is string && d.p256dh.size() <= 200
+          && d.auth is string && d.auth.size() <= 100
+          && d.at == request.time;
+      }
+      allow read: if acordeiLogado() && (acordeiRobo() || resource.data.uid == request.auth.uid);
+      allow create: if acordeiLogado() && acordeiTemPerfil() && inscricaoValida();
+      allow update: if acordeiLogado() && resource.data.uid == request.auth.uid && inscricaoValida();
+      allow delete: if acordeiLogado() && (acordeiRobo() || resource.data.uid == request.auth.uid);
+    }
+
+    // Avisos já enviados (um documento por aviso, para não repetir). Só o servidor.
+    match /acordei_avisos/{id} {
+      allow read, create: if acordeiRobo();
     }
   }
 }

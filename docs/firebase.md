@@ -2,7 +2,7 @@
 
 ## Qual projeto
 
-O app usa hoje o projeto Firebase **`lastset-gym-app`** (o do LastSet), com coleções separadas `acordei_users`, `acordei_usernames`, `acordei_checkins`, `acordei_metas` e `acordei_compras`. Motivo: o login por usuário e senha precisa do Firebase Auth inicializado, e num projeto novo isso exige um clique no console (Authentication, Começar) que a linha de comando não faz sem faturamento ligado.
+O app usa hoje o projeto Firebase **`lastset-gym-app`** (o do LastSet), com coleções separadas `acordei_users`, `acordei_usernames`, `acordei_checkins`, `acordei_metas`, `acordei_compras`, `acordei_push` e `acordei_avisos`. Motivo: o login por usuário e senha precisa do Firebase Auth inicializado, e num projeto novo isso exige um clique no console (Authentication, Começar) que a linha de comando não faz sem faturamento ligado.
 
 Já existe um projeto próprio, **`acordei-app`** (web app e Firestore criados, regras do Wakestone publicadas). Para migrar quando o dono quiser:
 
@@ -27,6 +27,16 @@ REGRAS=../lastset/firestore.rules npm run rules:test                  # as regra
 Sem o bloco, o app só deixa de funcionar (as regras fecham por padrão, nada abre). O arquivo deste repositório continua sendo a fonte: nunca edite o bloco no LastSet.
 
 No `acordei-app` basta `npx firebase-tools deploy --only firestore:rules --project acordei-app` neste repositório.
+
+## Avisos (servidor)
+
+As funções em `api/` falam com o Firebase pelas APIs REST **sem conta de serviço**: entram como o usuário `wakestone.robo`, sem perfil no app, e as regras deixam só ele (pelo uid, `acordeiRobo`) ler as inscrições de push e marcar o que foi enviado. Uma conta de serviço enxergaria o banco inteiro, inclusive o do LastSet.
+
+Variáveis de produção na Vercel: `VITE_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `WAKESTONE_ROBO_SENHA`, `CRON_SECRET` (o mesmo valor no segredo `CRON_SECRET` do GitHub) e `VITE_DONO_UIDS` (quem vê e manda recados). `AVISOS_SOMENTE` (uids) restringe os destinatários, para testar no ar sem incomodar a turma; fora do teste, não existe.
+
+- Trocar as chaves VAPID derruba todas as inscrições: cada pessoa tem de desligar e ligar de novo.
+- Senha do robô perdida: `node scripts/redefinir-senha.mjs wakestone.robo <nova>` e atualizar a variável.
+- Migrando de projeto Firebase: criar o robô no projeto novo e trocar o uid em `firestore.rules`.
 
 ## Senha esquecida
 

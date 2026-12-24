@@ -18,16 +18,21 @@
     "@fontsource/press-start-2p": "^5.3.1",
     "firebase": "11.10.0",
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@types/node": "22.10.2",
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",
+    "@types/web-push": "^3.6.4",
     "@vitejs/plugin-react": "4.7.0",
     "sharp": "^0.35.6",
     "typescript": "5.7.3",
     "vite": "6.4.4",
     "vite-plugin-pwa": "0.21.2"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

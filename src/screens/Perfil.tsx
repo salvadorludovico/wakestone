@@ -6,6 +6,9 @@ import { Escolha } from "../components/Escolha";
 import { Info } from "../components/Info";
 import { RelogioMeta } from "../components/RelogioMeta";
 import { Arte, Cartao, Icone, Sprite } from "../components/ui";
+import { Avisos } from "../components/Avisos";
+import { irPara } from "../lib/route";
+import { ehDono } from "../lib/dominio";
 
 export function Perfil() {
   const { user, perfil, metas, compras, checkins, hoje } = useDados();
@@ -113,7 +116,10 @@ export function Perfil() {
         </button>
       </Cartao>
 
+      <Avisos />
+
       {erro && <p className="erro" role="alert">{erro}</p>}
+      {ehDono(user.uid, import.meta.env.VITE_DONO_UIDS) && <button className="botao sec" onClick={() => irPara("#/recado")}>Mandar recado</button>}
       <button className="botao sec" onClick={() => sair()}>Sair</button>
     </main>
   );

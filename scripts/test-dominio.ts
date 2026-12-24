@@ -1,6 +1,6 @@
 // Teste das regras puras (npm test). Sem dependências: node --experimental-strip-types.
 import assert from "node:assert/strict";
-import { dayKey, minutosDoDia, fmtMin, addDays, weekday, isDiaBlindavel, estadoJanela, ranking, bonusMeta, metaDoDia, parseHora, SEM_META, ouroDosDias, ouroGanho, saldoOuro, sequenciaMeta, type Meta, type Compra, vencedoresPorDia, linhas, emFestival, diaDoRanking, yeti, danoDe, presenteDe, primeiroSol, trofeuDeGelo, temGorro, usaGorro, aVenda, itemDe, normalizaUsuario, USUARIO_RE, type Perfil, type Checkin } from "../src/lib/dominio.ts";
+import { dayKey, minutosDoDia, fmtMin, addDays, weekday, isDiaBlindavel, estadoJanela, ranking, bonusMeta, metaDoDia, parseHora, SEM_META, ouroDosDias, ouroGanho, saldoOuro, sequenciaMeta, type Meta, type Compra, vencedoresPorDia, linhas, emFestival, diaDoRanking, yeti, danoDe, presenteDe, primeiroSol, trofeuDeGelo, temGorro, usaGorro, aVenda, itemDe, normalizaUsuario, USUARIO_RE, type Perfil, type Checkin, metaALembrar, textoAcordou, querAviso, ehDono, endpointValido } from "../src/lib/dominio.ts";
 
 let n = 0;
 const t = (nome: string, f: () => void) => { f(); n++; console.log("ok", nome); };
@@ -218,6 +218,44 @@ t("gorro: 10 de ouro, só na festa, fica para sempre e dá para tirar", () => {
   assert.equal(usaGorro(P("ana"), compras), true);
   assert.equal(usaGorro({ ...P("ana"), gorro: false }, compras), false);
   assert.equal(usaGorro(P("bia"), compras), false);
+});
+
+t("lembrete: na hora da meta, sem check-in, fora dos dias blindados", () => {
+  const metas: Meta[] = [{ uid: "ana", desde: "2026-12-01", min: 360 }];
+  const l = (dia: string, hm: string, cs: Checkin[] = [], shield = false) => metaALembrar({ uid: "ana", shield }, metas, cs, em(dia, hm));
+  assert.equal(l("2026-12-18", "05:59"), null);
+  assert.equal(l("2026-12-18", "06:00"), 360);
+  assert.equal(l("2026-12-18", "07:29"), 360);
+  assert.equal(l("2026-12-18", "07:30"), null);
+  assert.equal(l("2026-12-18", "06:05", [C("ana", "2026-12-18", "05:50")]), null);
+  assert.equal(l("2026-12-18", "06:05", [C("bia", "2026-12-18", "05:50")]), 360);
+  assert.equal(l("2026-12-19", "06:05", [], true), null); // sábado blindado
+  assert.equal(l("2026-12-19", "06:05"), 360);
+  assert.equal(metaALembrar({ uid: "bia", shield: false }, metas, [], em("2026-12-18", "06:00")), null);
+});
+t("texto de quem acordou: Yeti só na festa e enquanto de pé", () => {
+  const fora = C("ana", "2026-12-18", "06:42");
+  assert.equal(textoAcordou("Paulo", fora, [fora]), "Paulo acordou às 06:42");
+  const festa = C("ana", "2026-12-25", "06:42");
+  assert.equal(textoAcordou("Paulo", festa, [festa]), "Paulo acordou às 06:42 e tirou 30 do Yeti");
+  // Sem ninguém ativo o Yeti tem 80 de vida: três golpes de 30 o derrubam, o quarto não tira nada.
+  const golpes = ["24", "25", "26", "27"].map(d => C("bia", `2026-12-${d}`, "05:00"));
+  assert.equal(textoAcordou("Bia", golpes[2], golpes), "Bia acordou às 05:00 e tirou 30 do Yeti");
+  assert.equal(textoAcordou("Bia", golpes[3], golpes), "Bia acordou às 05:00");
+  const sol = C("ana", "2027-01-01", "08:10");
+  assert.equal(textoAcordou("Paulo", sol, [sol]), "Paulo acordou às 08:10 e ganhou o Primeiro Sol de 2027");
+});
+t("avisos: preferências, dono e endereços aceitos", () => {
+  assert.equal(querAviso({}, "meta"), true);
+  assert.equal(querAviso({ avisos: { meta: false } }, "meta"), false);
+  assert.equal(ehDono("a", "b,a"), true);
+  assert.equal(ehDono("a", undefined), false);
+  assert.equal(ehDono("", ""), false);
+  assert.equal(endpointValido("https://fcm.googleapis.com/fcm/send/x"), true);
+  assert.equal(endpointValido("https://web.push.apple.com/x"), true);
+  assert.equal(endpointValido("https://updates.push.services.mozilla.com/wpush/v2/x"), true);
+  assert.equal(endpointValido("https://evil.com/fcm.googleapis.com/x"), false);
+  assert.equal(endpointValido("http://fcm.googleapis.com/x"), false);
 });
 
 console.log(`${n} grupos de teste passaram`);

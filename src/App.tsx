@@ -11,6 +11,7 @@ import { Historico } from "./screens/Historico";
 import { Perfil } from "./screens/Perfil";
 import { Mercador } from "./screens/Mercador";
 import { OuroHistorico } from "./screens/OuroHistorico";
+import { Recado } from "./screens/Recado";
 
 const ABAS: { aba: Aba; rotulo: string; icone: NomeIcone; hash: string }[] = [
   { aba: "hoje", rotulo: "Hoje", icone: "sol", hash: "#/hoje" },
@@ -35,6 +36,7 @@ function Conteudo() {
       {rota.aba === "ouro" && <OuroHistorico />}
       {rota.aba === "historico" && <Historico rota={rota} />}
       {rota.aba === "perfil" && <Perfil />}
+      {rota.aba === "recado" && <Recado />}
       <nav className="abas" aria-label="Seções">
         {ABAS.map(a => (
           <button key={a.aba} className={rota.aba === a.aba ? "on" : ""} aria-current={rota.aba === a.aba ? "page" : undefined} onClick={() => irPara(a.hash)}>

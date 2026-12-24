@@ -6,7 +6,8 @@ import {
   collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch, Timestamp
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
-import { addDays, dayKey, emailDe, itemDe, type Checkin, type Compra, type Meta, type Perfil } from "./dominio";
+import { desligarAvisos, pedirAviso } from "./push";
+import { addDays, dayKey, emailDe, itemDe, type Checkin, type Compra, type Meta, type Perfil, type TipoAviso } from "./dominio";
 
 const USERS = "acordei_users";
 const NAMES = "acordei_usernames";
@@ -93,7 +94,12 @@ export function DadosProvider({ children }: { children: ReactNode }) {
 // ---------- Conta ----------
 export const entrar = (usuario: string, senha: string) => signInWithEmailAndPassword(auth, emailDe(usuario), senha);
 export const criarConta = (usuario: string, senha: string) => createUserWithEmailAndPassword(auth, emailDe(usuario), senha);
-export const sair = () => signOut(auth);
+/** Sai e tira os avisos deste aparelho, para a próxima conta não receber os da anterior. */
+export async function sair() {
+  const uid = auth.currentUser?.uid;
+  if (uid) await Promise.race([desligarAvisos(uid).catch(() => {}), new Promise(ok => setTimeout(ok, 4000))]);
+  await signOut(auth);
+}
 
 /** Perfil e reserva do usuário na mesma gravação: as regras exigem os dois juntos. */
 export async function criarPerfil(uid: string, usuario: string, nick: string, char: string) {
@@ -104,10 +110,15 @@ export async function criarPerfil(uid: string, usuario: string, nick: string, ch
 }
 export const salvarPerfil = (uid: string, campos: Partial<Pick<Perfil, "nick" | "char" | "shield" | "gorro">>) => updateDoc(doc(db, USERS, uid), campos);
 
+export const salvarAviso = (uid: string, tipo: TipoAviso, ligado: boolean) => updateDoc(doc(db, USERS, uid), { [`avisos.${tipo}`]: ligado });
+
 // ---------- Check-in ----------
 export const idCheckin = (uid: string, dia: string) => `${uid}_${dia}`;
 /** A hora é a do servidor (serverTimestamp): ninguém digita horário. O dia do documento vem do relógio do aparelho e as regras conferem. */
-export const registrarAcordei = (uid: string, dia: string) => setDoc(doc(db, CHECKINS, idCheckin(uid, dia)), { uid, day: dia, at: serverTimestamp() });
+export async function registrarAcordei(uid: string, dia: string) {
+  await setDoc(doc(db, CHECKINS, idCheckin(uid, dia)), { uid, day: dia, at: serverTimestamp() });
+  void pedirAviso({ tipo: "checkin", id: idCheckin(uid, dia) });
+}
 export const desfazerAcordei = (uid: string, dia: string) => deleteDoc(doc(db, CHECKINS, idCheckin(uid, dia)));
 
 // ---------- Meta de acordar ----------
@@ -119,10 +130,11 @@ export const salvarMeta = (uid: string, hoje: string, min: number) => {
 
 // ---------- Mercador ----------
 /** O saldo é conferido no app (as regras não somam ouro). A compra não tem volta. */
-export const comprar = (uid: string, itemId: string) => {
+export const comprar = async (uid: string, itemId: string) => {
   const item = itemDe(itemId);
   if (!item) throw new Error("item desconhecido");
   // Item sazonal é um por pessoa: o id fixo faz as regras recusarem a segunda compra.
   const ref = item.sazonal ? doc(db, COMPRAS, `${uid}_${item.id}`) : doc(collection(db, COMPRAS));
-  return setDoc(ref, { uid, item: item.id, preco: item.preco, at: serverTimestamp() });
+  await setDoc(ref, { uid, item: item.id, preco: item.preco, at: serverTimestamp() });
+  void pedirAviso({ tipo: "compra", id: ref.id });
 };

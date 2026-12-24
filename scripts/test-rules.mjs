@@ -180,6 +180,36 @@ await no("gorro: comprar de novo", gorro("ana"));
 await ok("compra: Magicka continua na festa", compra("ana", {}, "c9"));
 await regras(true);
 
+// ---------- Avisos ----------
+const ROBO = "slr3ZMFFCNVg8ywSzOzzY7gOtuw1", EMAIL_ROBO = "wakestone.robo@acordei.local";
+const hash = "a".repeat(64);
+const inscricao = (uid, extra = {}, id = `${uid}_${hash}`, agora = ["at"]) => commit(uid, set(`acordei_push/${id}`, { uid, endpoint: "https://fcm.googleapis.com/fcm/send/abc", p256dh: "chave", auth: "segredo", ...extra }, agora));
+await ok("push: inscrever o próprio aparelho", inscricao("ana"));
+await ok("push: regravar o mesmo aparelho", inscricao("ana", { auth: "outro" }));
+await ok("push: endereço da Apple", inscricao("ana", { endpoint: "https://web.push.apple.com/QG" }, `ana_${"b".repeat(64)}`));
+await no("push: endereço de fora dos serviços de push", inscricao("ana", { endpoint: "https://exemplo.com/x" }));
+await no("push: domínio parecido", inscricao("ana", { endpoint: "https://evilfcm.googleapis.com.br/x" }));
+await no("push: sem https", inscricao("ana", { endpoint: "http://fcm.googleapis.com/x" }));
+await no("push: id de outra pessoa", inscricao("bia", {}, `ana_${hash}`));
+await no("push: uid de outra pessoa", commit("bia", set(`acordei_push/bia_${hash}`, { uid: "ana", endpoint: "https://fcm.googleapis.com/a", p256dh: "c", auth: "s" }, ["at"])));
+await no("push: id livre", inscricao("ana", {}, "qualquer"));
+await no("push: campo extra", inscricao("ana", { x: 1 }));
+await ok("push: ler a própria", read("ana", `acordei_push/ana_${hash}`));
+await no("push: ler a de outra pessoa", read("bia", `acordei_push/ana_${hash}`));
+await no("push: listar todas", read("bia", "acordei_push"));
+await ok("push: o servidor lista", read(ROBO, "acordei_push", EMAIL_ROBO));
+await no("push: apagar a de outra pessoa", commit("bia", del(`acordei_push/ana_${hash}`)));
+await ok("push: apagar a própria", commit("ana", del(`acordei_push/ana_${hash}`)));
+await ok("push: o servidor apaga a morta", commitE(ROBO, EMAIL_ROBO, del(`acordei_push/ana_${"b".repeat(64)}`)));
+await ok("marca: o servidor cria", commitE(ROBO, EMAIL_ROBO, set("acordei_avisos/m1", { at: new Date() })));
+await no("marca: o servidor não edita", commitE(ROBO, EMAIL_ROBO, patch("acordei_avisos/m1", { at: new Date() }, ["at"])));
+await no("marca: pessoa não cria", commit("ana", set("acordei_avisos/m2", { at: new Date() })));
+await no("marca: pessoa não lê", read("ana", "acordei_avisos/m1"));
+await ok("perfil: desligar um aviso", commit("ana", patch("acordei_users/ana", { avisos: { meta: false } }, ["avisos.meta"])));
+await ok("perfil: ligar e desligar vários", commit("ana", patch("acordei_users/ana", { avisos: { acordou: true, festa: false } }, ["avisos.acordou", "avisos.festa"])));
+await no("perfil: aviso não booleano", commit("ana", patch("acordei_users/ana", { avisos: { meta: "não" } }, ["avisos.meta"])));
+await no("perfil: tipo de aviso desconhecido", commit("ana", patch("acordei_users/ana", { avisos: { spam: true } }, ["avisos.spam"])));
+
 // ---------- Início do dia ----------
 await regras(false);
 await reset(); await commit("owner", set("acordei_users/ana", { ...perfil("ana"), createdAt: new Date() }));
