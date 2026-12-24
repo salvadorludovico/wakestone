@@ -18,6 +18,8 @@ export interface Perfil {
   nick: string;
   char: string;
   shield: boolean;
+  /** Falso tira o gorro comprado; ausente, usa. */
+  gorro?: boolean;
 }
 export interface Checkin {
   uid: string;
@@ -53,6 +55,50 @@ export function estadoJanela(d: Date): EstadoJanela {
   return minutosDoDia(d) < JANELA.inicio ? "antes" : "aberta";
 }
 
+// ---------- Festival de Inverno ----------
+/** Datas em Brasília. `congelado` é o dia em que o ranking para; `ativoDe` até `congelado` define quem conta para a vida do Yeti. A janela de venda do gorro também está em firestore.rules. */
+export const FESTIVAL = { inicio: "2026-12-24", fim: "2027-01-01", congelado: "2026-12-23", volta: "2027-01-02", ativoDe: "2026-12-10" };
+export const emFestival = (day: string): boolean => day >= FESTIVAL.inicio && day <= FESTIVAL.fim;
+/** O dia em que o ranking olha: durante a festa, a foto de 23/12. */
+export const diaDoRanking = (hoje: string): string => (emFestival(hoje) ? FESTIVAL.congelado : hoje);
+
+export const YETI = { vidaPorPessoa: 120, premio: 15, danos: [{ ate: 7 * 60, dano: 30, rotulo: "até 07:00" }, { ate: 9 * 60, dano: 25, rotulo: "até 09:00" }, { ate: 12 * 60, dano: 20, rotulo: "até 12:00" }, { ate: Infinity, dano: 15, rotulo: "depois" }] };
+export const danoDe = (at: Date): number => YETI.danos.find(f => Math.floor(minutosDoDia(at)) <= f.ate)!.dano;
+
+export interface Yeti {
+  max: number;
+  hp: number;
+  /** Dia em que caiu, se caiu. */
+  caiuEm: string | null;
+  /** Quem atacou (registrou em algum dia da festa). */
+  atacantes: string[];
+}
+/** O Yeti é refeito dos check-ins: nada é guardado. Vida = 120 por pessoa que registrou entre 10 e 23/12. */
+export function yeti(checkins: Checkin[]): Yeti {
+  const ativos = new Set(checkins.filter(c => c.day >= FESTIVAL.ativoDe && c.day <= FESTIVAL.congelado).map(c => c.uid));
+  const max = Math.max(1, ativos.size) * YETI.vidaPorPessoa;
+  const golpes = checkins.filter(c => emFestival(c.day)).sort((a, b) => a.at.getTime() - b.at.getTime());
+  let hp = max, caiuEm: string | null = null;
+  for (const c of golpes) {
+    hp = Math.max(0, hp - danoDe(c.at));
+    if (hp === 0 && !caiuEm) caiuEm = c.day;
+  }
+  return { max, hp, caiuEm, atacantes: [...new Set(golpes.map(c => c.uid))] };
+}
+
+/** Presente do dia: 1 a 5 de ouro, sempre o mesmo para a mesma pessoa e dia (conta sobre uid+dia, nada guardado). */
+export function presenteDe(uid: string, day: string): number {
+  if (!emFestival(day)) return 0;
+  let h = 2166136261;
+  for (const ch of `${uid}|${day}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  h = (h ^ (h >>> 15)) >>> 0;
+  return (h % 5) + 1;
+}
+
+/** Primeiro Sol de 2027: check-in em 01/01 antes do meio-dia. */
+export const primeiroSol = (uid: string, checkins: Checkin[]): boolean => checkins.some(c => c.uid === uid && c.day === FESTIVAL.fim && minutosDoDia(c.at) < 12 * 60);
+export const trofeuDeGelo = (uid: string, y: Yeti): boolean => !!y.caiuEm && y.atacantes.includes(uid);
+
 /** O check-in de `p` no dia `day` entra nas contas dele? Não entra se o escudo está ligado e o dia é sábado ou domingo. */
 export const conta = (p: Pick<Perfil, "shield">, day: string): boolean => !(p.shield && isDiaBlindavel(day));
 
@@ -76,7 +122,7 @@ export function vencedoresPorDia(perfis: Perfil[], checkins: Checkin[], dias: st
   const contados = new Map<string, number>();
   for (const c of checkins) {
     const p = por.get(c.uid);
-    if (!p || !set.has(c.day) || !conta(p, c.day)) continue;
+    if (!p || !set.has(c.day) || emFestival(c.day) || !conta(p, c.day)) continue;
     contados.set(c.day, (contados.get(c.day) ?? 0) + 1);
     const t = c.at.getTime();
     const atual = melhor.get(c.day);
@@ -95,7 +141,7 @@ export function linhas(perfis: Perfil[], checkins: Checkin[], hoje: string, peri
   const vit = new Map<string, number>();
   for (const uid of venc.values()) vit.set(uid, (vit.get(uid) ?? 0) + 1);
   return perfis.map(perfil => {
-    const meus = checkins.filter(c => c.uid === perfil.uid && set.has(c.day) && conta(perfil, c.day));
+    const meus = checkins.filter(c => c.uid === perfil.uid && set.has(c.day) && !emFestival(c.day) && conta(perfil, c.day));
     const media = meus.length ? meus.reduce((s, c) => s + minutosDoDia(c.at), 0) / meus.length : NaN;
     return { perfil, dias: meus.length, media, vitorias: vit.get(perfil.uid) ?? 0 };
   });
@@ -103,7 +149,7 @@ export function linhas(perfis: Perfil[], checkins: Checkin[], hoje: string, peri
 
 /** Ranking de um período: entra quem tem pelo menos um dia contado (sem mínimo), em ordem de média (a hora mostrada na tela). Quem não tem nenhum fica à parte. A contagem de dias vai junto de cada linha. */
 export function ranking(perfis: Perfil[], checkins: Checkin[], hoje: string, periodo: Periodo): { ranqueados: Linha[]; fora: Linha[] } {
-  const todas = linhas(perfis, checkins, hoje, periodo);
+  const todas = linhas(perfis, checkins, diaDoRanking(hoje), periodo);
   const arred = (l: Linha) => Math.round(l.media);
   const ranqueados = todas
     .filter(l => l.dias >= 1)
@@ -150,11 +196,18 @@ export interface Item {
   nome: string;
   preco: number;
   texto: string;
+  /** Só vende entre esses dias (Brasília), e uma vez por pessoa. */
+  sazonal?: { de: string; ate: string };
 }
 /** Catálogo do Mercador. O id e o preço também estão em firestore.rules. Mudou aqui, mude lá. */
 export const CATALOGO: Item[] = [
-  { id: "magicka", nome: "Noite de Magicka", preco: 25, texto: "Junte a turma na casa de alguém para uma noite de Magicka, todo mundo junto." }
+  { id: "magicka", nome: "Noite de Magicka", preco: 25, texto: "Junte a turma na casa de alguém para uma noite de Magicka, todo mundo junto." },
+  { id: "gorro", nome: "Gorro de Inverno", preco: 10, texto: "só até 01/01", sazonal: { de: FESTIVAL.inicio, ate: FESTIVAL.fim } }
 ];
+export const aVenda = (i: Item, hoje: string): boolean => !i.sazonal || (hoje >= i.sazonal.de && hoje <= i.sazonal.ate);
+export const temGorro = (uid: string, compras: Compra[]): boolean => compras.some(c => c.uid === uid && c.item === "gorro");
+/** O gorro comprado vai na cabeça, a não ser que a pessoa o tire no Perfil. */
+export const usaGorro = (p: Pick<Perfil, "uid" | "gorro">, compras: Compra[]): boolean => p.gorro !== false && temGorro(p.uid, compras);
 export const itemDe = (id: string): Item | undefined => CATALOGO.find(i => i.id === id);
 
 /** Limites do seletor de meta (as regras aceitam de 03:00 a 23:59). */
@@ -198,6 +251,9 @@ export interface OuroDia {
   meta: number | null;
   bateu: boolean;
   bonus: number;
+  presente: number;
+  /** Prêmio do Yeti, num único dia por pessoa. */
+  chefe: number;
   total: number;
 }
 
@@ -209,6 +265,10 @@ export function ouroDosDias(uid: string, checkins: Checkin[], metas: Meta[]): Ou
     if (l) l.push(c); else porDia.set(c.day, [c]);
   }
   const out: OuroDia[] = [];
+  const y = yeti(checkins);
+  // O prêmio do Yeti entra no primeiro check-in da festa a partir do dia em que ele caiu (ou no último, se a pessoa não voltou).
+  const meusDaFesta = checkins.filter(c => c.uid === uid && emFestival(c.day)).map(c => c.day).sort();
+  const diaDoPremio = trofeuDeGelo(uid, y) ? meusDaFesta.find(d => d >= y.caiuEm!) ?? meusDaFesta[meusDaFesta.length - 1] : undefined;
   for (const c of checkins) {
     if (c.uid !== uid) continue;
     const t = c.at.getTime();
@@ -216,7 +276,9 @@ export function ouroDosDias(uid: string, checkins: Checkin[], metas: Meta[]): Ou
     const meta = metaDoDia(metas, uid, c.day);
     const bateu = meta !== null && Math.floor(minutosDoDia(c.at)) <= meta;
     const bonus = bateu ? bonusMeta(meta) : 0;
-    out.push({ day: c.day, checkin: 1, depois, meta, bateu, bonus, total: 1 + depois + bonus });
+    const presente = presenteDe(uid, c.day);
+    const chefe = c.day === diaDoPremio ? YETI.premio : 0;
+    out.push({ day: c.day, checkin: 1, depois, meta, bateu, bonus, presente, chefe, total: 1 + depois + bonus + presente + chefe });
   }
   return out.sort((a, b) => (a.day < b.day ? 1 : -1));
 }
@@ -236,9 +298,10 @@ export function sequenciaMeta(perfil: Pick<Perfil, "uid" | "shield">, checkins: 
   for (let d = hoje; d >= primeiro; d = addDays(d, -1)) {
     if (!conta(perfil, d)) continue;
     const c = meus.get(d);
-    if (!c) { if (d === hoje) continue; break; }
+    // Na festa a sequência não quebra: meta cumprida soma, o resto é pulado.
+    if (!c) { if (d === hoje || emFestival(d)) continue; break; }
     const meta = metaDoDia(metas, perfil.uid, d);
-    if (meta !== null && Math.floor(minutosDoDia(c.at)) <= meta) seq++; else break;
+    if (meta !== null && Math.floor(minutosDoDia(c.at)) <= meta) seq++; else if (!emFestival(d)) break;
   }
   return seq;
 }

@@ -45,6 +45,8 @@ export function OuroHistorico() {
                   <>
                     <div className="ouro-lin"><span>Acordei!</span><span className="mais">+{o.checkin}</span></div>
                     <div className="ouro-lin"><span>{pessoas(o.depois)}</span><span className="mais">+{o.depois}</span></div>
+                    {o.presente > 0 && <div className="ouro-lin"><span>Presente do dia</span><span className="mais">+{o.presente}</span></div>}
+                    {o.chefe > 0 && <div className="ouro-lin"><span>Yeti derrotado</span><span className="mais">+{o.chefe}</span></div>}
                     <div className="ouro-lin"><span>{o.meta === null ? "Sem meta" : `Meta das ${fmtMin(o.meta)} ${o.bateu ? "cumprida" : "não cumprida"}`}</span><span className={`mais ${o.bonus ? "" : "zero"}`}>+{o.bonus}</span></div>
                   </>
                 )}

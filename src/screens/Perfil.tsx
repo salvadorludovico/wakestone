@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { sair, salvarMeta, salvarPerfil, useDados } from "../lib/dados";
-import { FAIXAS_META, META, SEM_META, addDays, bonusMeta, fmtMin, metaDoDia } from "../lib/dominio";
+import { FAIXAS_META, META, SEM_META, addDays, bonusMeta, fmtMin, metaDoDia, temGorro, usaGorro, primeiroSol, trofeuDeGelo, yeti } from "../lib/dominio";
 import { ContadorOuro } from "../components/Ouro";
 import { Escolha } from "../components/Escolha";
 import { Info } from "../components/Info";
 import { RelogioMeta } from "../components/RelogioMeta";
-import { Cartao, Icone } from "../components/ui";
+import { Arte, Cartao, Icone, Sprite } from "../components/ui";
 
 export function Perfil() {
-  const { user, perfil, metas, hoje } = useDados();
+  const { user, perfil, metas, compras, checkins, hoje } = useDados();
   const [edicao, setEdicao] = useState<{ v: number | null } | null>(null);
   const [relogio, setRelogio] = useState(false);
   const [nick, setNick] = useState(perfil?.nick ?? "");
@@ -21,6 +21,9 @@ export function Perfil() {
     try { await salvarPerfil(user.uid, campos); } catch { setErro("Não foi possível salvar agora. Tente de novo."); }
   };
   const nickOk = nick.trim().length >= 2;
+  const medalha = primeiroSol(user.uid, checkins);
+  const trofeu = trofeuDeGelo(user.uid, yeti(checkins));
+  const gorro = usaGorro(perfil, compras);
 
   // A meta de hoje e a que vale a partir de amanhã; a escolha na tela pode ser "sem meta" (null).
   const vigente = metaDoDia(metas, user.uid, hoje);
@@ -35,6 +38,26 @@ export function Perfil() {
   return (
     <main className="tela">
       <header className="topo"><div><h1 className="px">Perfil</h1><p className="data">Usuário: {perfil.username}</p></div><ContadorOuro /></header>
+
+      <Cartao className="heroi">
+        <Sprite char={perfil.char} pose="idle" size={112} gorro={gorro} />
+        <b>{perfil.nick}</b>
+      </Cartao>
+
+      {(medalha || trofeu) && (
+        <>
+          <h2 className="titulo-secao">Conquistas</h2>
+          <div className="conquistas">
+            {medalha && <Cartao><Arte nome="medalha" size={56} /><small>Primeiro Sol 2027</small></Cartao>}
+            {trofeu && <Cartao><Arte nome="trofeu" size={56} /><small>Yeti 2026</small></Cartao>}
+          </div>
+        </>
+      )}
+      {temGorro(user.uid, compras) && (
+        <button role="switch" aria-checked={gorro} className={`chave ${gorro ? "on" : ""}`} onClick={() => salva({ gorro: !gorro })}>
+          <span>Usar o gorro</span><i />
+        </button>
+      )}
 
       <Cartao className="bloco">
         <label className="campo">Apelido

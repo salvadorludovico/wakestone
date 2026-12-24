@@ -13,7 +13,13 @@ export const PERSONAGENS: Personagem[] = [
   { id: "gnomo", nome: "Gnomo Engenhoqueiro", frase: "Inventou três despertadores, mas acorda antes de todos." },
   { id: "orc", nome: "Orc Guerreiro", frase: "Vence batalhas ao amanhecer; o maior inimigo é o travesseiro." },
   { id: "anao", nome: "Anão Ferreiro", frase: "Forja a manhã na bigorna e ri das camas macias." },
-  { id: "goblin", nome: "Goblin Mercador", frase: "Vende minutos de sono extra, mas nunca usa os próprios." }
+  { id: "goblin", nome: "Goblin Mercador", frase: "Vende minutos de sono extra, mas nunca usa os próprios." },
+  { id: "escudeiro", nome: "Humano Escudeiro", frase: "Levanta o escudo contra a soneca." },
+  { id: "feiticeira", nome: "Humana Feiticeira", frase: "Conjura o café antes de abrir os olhos." },
+  { id: "cavaleiro", nome: "Humano Cavaleiro", frase: "Dorme de armadura para ganhar tempo." },
+  { id: "arqueira", nome: "Elfa Arqueira", frase: "Acerta o despertador a cem passos." },
+  { id: "domador", nome: "Pequenino Domador", frase: "A raposa acorda primeiro e avisa." },
+  { id: "esqueleto", nome: "Esqueleto Sentinela", frase: "Não prega o olho há trezentos anos." }
 ];
 export const personagem = (id: string): Personagem => PERSONAGENS.find(p => p.id === id) ?? PERSONAGENS[0];
-export const spriteUrl = (id: string, pose: Pose): string => `/personagens/${personagem(id).id}-${pose}.svg`;
+export const spriteUrl = (id: string, pose: Pose, gorro = false): string => `/personagens/${personagem(id).id}-${pose}${gorro ? "-gorro" : ""}.svg`;

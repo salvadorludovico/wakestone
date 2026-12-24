@@ -26,8 +26,12 @@ export function Icone({ nome, size = 20, className = "", title }: { nome: NomeIc
   );
 }
 
-export function Sprite({ char, pose = "idle", size = 56, className = "" }: { char: string; pose?: Pose; size?: number; className?: string }) {
-  return <img className={`sprite ${className}`} src={spriteUrl(char, pose)} width={size} height={size} alt="" draggable={false} />;
+export function Sprite({ char, pose = "idle", size = 56, className = "", gorro = false }: { char: string; pose?: Pose; size?: number; className?: string; gorro?: boolean }) {
+  return <img className={`sprite ${className}`} src={spriteUrl(char, pose, gorro)} width={size} height={size} alt="" draggable={false} />;
+}
+
+export function Arte({ nome, size }: { nome: "yeti" | "yeti-vencido" | "presente" | "presente-aberto" | "medalha" | "trofeu"; size: number }) {
+  return <img className="sprite" src={`/festa/${nome}.svg`} width={size} height={size} alt="" draggable={false} />;
 }
 
 export function Escudo({ className = "" }: { className?: string }) {

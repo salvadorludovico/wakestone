@@ -40,9 +40,9 @@ Ficaram com o nome antigo, de propósito: as coleções `acordei_*`, o e-mail in
 
 ## Personagens
 
-Oito, em três poses cada (parado, dormindo, acordado). Os nomes são arquétipos de fantasia, raça mais ofício, sem personagem de jogo nenhum (decisão do dono: os primeiros nomes pareceram bobos, e os nomes próprios inventados do mockup, enfeitados demais): Louva-a-Deus Monge, Sapo Bardo, Lagarto Xamã, Tartaruga Anciã, Gnomo Engenhoqueiro, Orc Guerreiro, Anão Ferreiro e Goblin Mercador. Cada um tem uma frase de uma linha, épica com uma piscadela sobre acordar. Os ids guardados (`louva`, `sapo`, `lagarto`, `tartaruga`, `gnomo`, `orc`, `anao`, `goblin`) não mudaram, então quem já tinha escolhido continua com o mesmo personagem; os nomes ficam em `src/lib/personagens.ts`.
+Catorze, em três poses cada (parado, dormindo, acordado). Os nomes são arquétipos de fantasia, raça mais ofício, sem personagem de jogo nenhum (decisão do dono: os primeiros nomes pareceram bobos, e os nomes próprios inventados do mockup, enfeitados demais): Louva-a-Deus Monge, Sapo Bardo, Lagarto Xamã, Tartaruga Anciã, Gnomo Engenhoqueiro, Orc Guerreiro, Anão Ferreiro e Goblin Mercador. Cada um tem uma frase de uma linha, épica com uma piscadela sobre acordar. Os ids guardados (`louva`, `sapo`, `lagarto`, `tartaruga`, `gnomo`, `orc`, `anao`, `goblin`) não mudaram, então quem já tinha escolhido continua com o mesmo personagem; os nomes ficam em `src/lib/personagens.ts`.
 
-Os quatro primeiros vêm das imagens do dono. Os outros quatro são originais, nos arquétipos que ele indicou (gnomo inventor de cabelo e barba vermelhos, orc grande de presas com barba trançada e colar, anão velho de barba laranja rindo, goblin magro de orelhas compridas). Os sprites são feitos à mão em código (`scripts/gerar-sprites.mjs`): o Gemini de imagem estava sem cota na chave disponível (plano gratuito, limite 0). As imagens de referência não estão no repositório. A lista de ids também está em `firestore.rules`.
+Os quatro primeiros vêm das imagens do dono. Os outros quatro são originais, nos arquétipos que ele indicou (gnomo inventor de cabelo e barba vermelhos, orc grande de presas com barba trançada e colar, anão velho de barba laranja rindo, goblin magro de orelhas compridas). Os sprites são feitos à mão em código (`scripts/gerar-sprites.mjs`): o Gemini de imagem estava sem cota na chave disponível (plano gratuito, limite 0). As imagens de referência não estão no repositório. A lista de ids também está em `firestore.rules`. Os seis do Festival de Inverno (`escudeiro`, `feiticeira`, `cavaleiro`, `arqueira`, `domador`, `esqueleto`) são originais, nos arquétipos de Zelda, Habitica, Endless Online e Tibia, sem personagem de nenhum deles; cada pose tem também a versão com gorro (`<id>-<pose>-gorro.svg`).
 
 ## Ouro
 
@@ -71,6 +71,18 @@ Os quatro primeiros vêm das imagens do dono. Os outros quatro são originais, n
 Fantasia de jogo de cartas, em tom próprio: fundo roxo-marinho muito escuro, madeira escura na barra de abas, cartões em pergaminho escuro (marrom quente) com moldura grossa e brilho de pedra, dourado quente com brilho suave nos títulos, horas e botão, azul mágico no escudo e verde de feitiço reservado a detalhes. Fonte pixel só em títulos e horas, sem gráficos decorativos, mobile primeiro, instalável (PWA). Texto claro sobre fundos escuros por escolha: uma tela clara ofusca às 6 da manhã.
 
 Contraste conferido (WCAG, mínimo AA de 4,5): texto/cartão 11,2; texto secundário/cartão 7,1 (6,0 no cartão destacado); dourado/cartão destacado 7,3; texto do botão/dourado 8,7 a 12,7; erro/cartão 6,7; azul/cartão 6,9.
+
+## Festival de Inverno (24/12/2026 a 01/01/2027)
+
+Aprovado pelo dono a partir de `docs/mockups/festival-inverno.md`, com o gorro a 10 de ouro. Datas, números e contas em `src/lib/dominio.ts` (`FESTIVAL`, `YETI`, `presenteDe`).
+
+- **Descanso na taverna:** os dias da festa não entram no ranking, que fica parado na foto de 23/12 e volta em 02/01. A sequência de metas não quebra; meta cumprida ainda soma e rende bônus.
+- **Yeti Dorminhoco:** dano 30 até 07:00, 25 até 09:00, 20 até 12:00, 15 depois. Vida de 120 por pessoa que registrou entre 10 e 23/12. Se cair até 01/01, quem atacou ganha +15 de ouro (num único dia) e o Troféu de Gelo.
+- **Presente:** um por dia de check-in, de 1 a 5 de ouro, calculado de pessoa e dia. Abrir é só de tela (fica no aparelho); o saldo do topo só o soma depois de aberto.
+- **Primeiro Sol de 2027:** medalha para quem registrar em 01/01 antes do meio-dia.
+- **Gorro de Inverno:** 10 de ouro, à venda só na festa, uma vez por pessoa (compra com id `<uid>_gorro`), fica para sempre; o Perfil liga e desliga (campo `gorro`).
+- **Neve:** 26 flocos atrás do conteúdo (`src/components/Neve.tsx`), só na festa, parados com a aba escondida e desligados com "reduzir movimento".
+- Nada do festival é guardado além da compra do gorro e do campo `gorro`: tudo sai dos check-ins. Depois de 02/01 o código fica inerte.
 
 ## Pendente: mudar o Wakestone para um projeto Firebase próprio
 

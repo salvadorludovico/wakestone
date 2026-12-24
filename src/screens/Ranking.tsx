@@ -1,15 +1,16 @@
 import { useDados } from "../lib/dados";
-import { fmtMin, ouroGanho, ranking, type Linha, type Periodo } from "../lib/dominio";
+import { fmtMin, ouroGanho, ranking, emFestival, usaGorro, type Linha, type Periodo } from "../lib/dominio";
 import { irPara, type Rota } from "../lib/route";
 import { Cartao, Escudo, Icone, Moeda, Sprite, Titulo } from "../components/ui";
 import { ContadorOuro } from "../components/Ouro";
 import { Info } from "../components/Info";
+import { Descanso } from "../components/Festa";
 
 const dias = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
 const vit = (n: number) => `${n} ${n === 1 ? "vitória" : "vitórias"}`;
 
 export function Ranking({ rota }: { rota: Rota }) {
-  const { perfis, checkins, metas, hoje, user } = useDados();
+  const { perfis, checkins, metas, compras, hoje, user } = useDados();
   const periodo: Periodo = rota.periodo ?? 7;
   const { ranqueados, fora } = ranking(perfis, checkins, hoje, periodo);
   const ir = (l: Linha) => irPara(`#/historico/${l.perfil.uid}`);
@@ -31,6 +32,7 @@ export function Ranking({ rota }: { rota: Rota }) {
         </div>
         <ContadorOuro />
       </header>
+      {emFestival(hoje) && <Descanso />}
       <div className="abas2" role="tablist">
         {([7, 30] as const).map(p => (
           <button key={p} role="tab" aria-selected={periodo === p} className={periodo === p ? "on" : ""} onClick={() => irPara(`#/ranking/${p}`)}>{p} dias</button>
@@ -43,7 +45,7 @@ export function Ranking({ rota }: { rota: Rota }) {
         {ranqueados.map(l => (
           <Cartao key={l.perfil.uid} destaque={l.perfil.uid === user?.uid} className="linha alta" onClick={() => ir(l)}>
             <span className={`pos ${l.pos === 1 ? "ouro" : ""}`}>{l.pos === 1 ? <Icone nome="trofeu" size={16} /> : `${l.pos}º`}</span>
-            <Sprite char={l.perfil.char} pose="acordado" size={48} />
+            <Sprite char={l.perfil.char} pose="acordado" size={48} gorro={usaGorro(l.perfil, compras)} />
             <span className="nome">
               <span>{l.perfil.nick}{l.perfil.shield && <Escudo />}</span>
               <small>{dias(l.dias)} · {vit(l.vitorias)}{l.empate && " · empate"}</small>
@@ -62,7 +64,7 @@ export function Ranking({ rota }: { rota: Rota }) {
           <div className="lista">
             {fora.map(l => (
               <Cartao key={l.perfil.uid} className="linha dorme" onClick={() => ir(l)}>
-                <Sprite char={l.perfil.char} pose="idle" size={40} />
+                <Sprite char={l.perfil.char} pose="idle" size={40} gorro={usaGorro(l.perfil, compras)} />
                 <span className="nome"><span>{l.perfil.nick}{l.perfil.shield && <Escudo />}</span></span>
               </Cartao>
             ))}

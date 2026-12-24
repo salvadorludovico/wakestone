@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { comprar, useDados } from "../lib/dados";
-import { CATALOGO, fmtMin, itemDe, minutosDoDia, saldoOuro, dayKey, rotuloDia, type Item } from "../lib/dominio";
+import { CATALOGO, fmtMin, itemDe, minutosDoDia, saldoOuro, dayKey, rotuloDia, aVenda, temGorro, usaGorro, emFestival, type Item } from "../lib/dominio";
 import { Cartao, Icone, Moeda, Sprite, Titulo } from "../components/ui";
 import { ContadorOuro, Folha } from "../components/Ouro";
 
@@ -20,7 +20,7 @@ export function Mercador() {
     // O saldo é conferido aqui (as regras do Firestore não somam ouro): ver docs/decisoes.md.
     if (saldo < escolhido.preco) return setErro("Ouro insuficiente.");
     setOcupado(true); setErro("");
-    try { await comprar(user!.uid, escolhido.id); setAviso(`${escolhido.nome} comprada! Avise a turma.`); setEscolhido(null); }
+    try { await comprar(user!.uid, escolhido.id); setAviso(escolhido.id === "gorro" ? "Gorro na cabeça!" : `${escolhido.nome} comprada! Avise a turma.`); setEscolhido(null); }
     catch { setErro("Não foi possível comprar agora. Tente de novo."); }
     finally { setOcupado(false); }
   }
@@ -34,21 +34,22 @@ export function Mercador() {
 
       <div className="barraca" aria-hidden="true">
         <div className="toldo" />
-        <div className="balcao"><Sprite char="goblin" pose="acordado" size={96} /></div>
+        <div className="balcao"><Sprite char="goblin" pose="acordado" size={96} gorro={emFestival(hoje)} /></div>
       </div>
 
       <Titulo>Na prateleira</Titulo>
-      {CATALOGO.map(item => {
+      {CATALOGO.filter(i => aVenda(i, hoje)).sort((a, b) => Number(!!b.sazonal) - Number(!!a.sazonal)).map(item => {
+        const tem = item.id === "gorro" && temGorro(user.uid, compras);
         const falta = item.preco - saldo;
         return (
-          <Cartao key={item.id} className="item">
+          <Cartao key={item.id} className="item" destaque={!!item.sazonal}>
             <div className="item-topo">
-              <span className="item-selo"><Icone nome="chapeu" size={28} /></span>
+              {item.id === "gorro" ? <Sprite char={perfil.char} pose="acordado" size={72} gorro /> : <span className="item-selo"><Icone nome="chapeu" size={28} /></span>}
               <div><b>{item.nome}</b><p className="sub">{item.texto}</p></div>
             </div>
             <div className="item-base">
               <span className="ficha-ouro grande"><Moeda size={26} />{item.preco}</span>
-              <button type="button" className="botao pequeno" disabled={falta > 0} onClick={() => { setErro(""); setAviso(""); setEscolhido(item); }}>Comprar</button>
+              <button type="button" className="botao pequeno" disabled={tem || falta > 0} onClick={() => { setErro(""); setAviso(""); setEscolhido(item); }}>{tem ? "É seu" : "Comprar"}</button>
             </div>
           </Cartao>
         );
@@ -69,7 +70,7 @@ export function Mercador() {
           const dia = dayKey(c.at);
           return (
             <Cartao key={c.id} className="linha">
-              <Sprite char={p?.char ?? "sapo"} pose="acordado" size={40} />
+              <Sprite char={p?.char ?? "sapo"} pose="acordado" size={40} gorro={!!p && usaGorro(p, compras)} />
               <span className="nome"><span>{p?.nick ?? "Alguém"} comprou {itemDe(c.item)?.nome ?? c.item}</span><small>{dia === hoje ? "hoje" : rotuloDia(dia)}, {fmtMin(minutosDoDia(c.at))}</small></span>
             </Cartao>
           );

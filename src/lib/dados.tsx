@@ -102,7 +102,7 @@ export async function criarPerfil(uid: string, usuario: string, nick: string, ch
   b.set(doc(db, USERS, uid), { username: usuario, nick, char, shield: false, grupo: "global", createdAt: serverTimestamp() });
   await b.commit();
 }
-export const salvarPerfil = (uid: string, campos: Partial<Pick<Perfil, "nick" | "char" | "shield">>) => updateDoc(doc(db, USERS, uid), campos);
+export const salvarPerfil = (uid: string, campos: Partial<Pick<Perfil, "nick" | "char" | "shield" | "gorro">>) => updateDoc(doc(db, USERS, uid), campos);
 
 // ---------- Check-in ----------
 export const idCheckin = (uid: string, dia: string) => `${uid}_${dia}`;
@@ -122,5 +122,7 @@ export const salvarMeta = (uid: string, hoje: string, min: number) => {
 export const comprar = (uid: string, itemId: string) => {
   const item = itemDe(itemId);
   if (!item) throw new Error("item desconhecido");
-  return setDoc(doc(collection(db, COMPRAS)), { uid, item: item.id, preco: item.preco, at: serverTimestamp() });
+  // Item sazonal é um por pessoa: o id fixo faz as regras recusarem a segunda compra.
+  const ref = item.sazonal ? doc(db, COMPRAS, `${uid}_${item.id}`) : doc(collection(db, COMPRAS));
+  return setDoc(ref, { uid, item: item.id, preco: item.preco, at: serverTimestamp() });
 };

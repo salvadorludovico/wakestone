@@ -1,10 +1,10 @@
 import { useDados } from "../lib/dados";
-import { conta, diasDoPeriodo, fmtMin, linhas, minutosDoDia, rotuloDia, vencedoresPorDia } from "../lib/dominio";
+import { conta, diasDoPeriodo, fmtMin, linhas, minutosDoDia, rotuloDia, vencedoresPorDia, emFestival, usaGorro } from "../lib/dominio";
 import { irPara, type Rota } from "../lib/route";
 import { Cartao, Escudo, Icone, Sprite } from "../components/ui";
 
 export function Historico({ rota }: { rota: Rota }) {
-  const { perfis, checkins, hoje, user } = useDados();
+  const { perfis, checkins, compras, hoje, user } = useDados();
   const uid = rota.uid ?? user?.uid;
   const perfil = perfis.find(p => p.uid === uid);
   if (!perfil) return <main className="tela"><p className="vazio">Pessoa não encontrada.</p></main>;
@@ -28,14 +28,14 @@ export function Historico({ rota }: { rota: Rota }) {
       <div className="fichas" role="tablist" aria-label="Pessoa">
         {lista.map(p => (
           <button key={p.uid} role="tab" aria-selected={p.uid === perfil.uid} className={`ficha ${p.uid === perfil.uid ? "on" : ""}`} onClick={() => irPara(`#/historico/${p.uid}`)}>
-            <Sprite char={p.char} pose="idle" size={36} />
+            <Sprite char={p.char} pose="idle" size={36} gorro={usaGorro(p, compras)} />
             <span>{p.uid === user?.uid ? "Você" : p.nick}</span>
           </button>
         ))}
       </div>
 
       <Cartao destaque className="resumo">
-        <Sprite char={perfil.char} pose="acordado" size={64} />
+        <Sprite char={perfil.char} pose="acordado" size={64} gorro={usaGorro(perfil, compras)} />
         <div>
           <b>{perfil.nick}{perfil.shield && <Escudo />}</b>
           <p className="sub">Últimos 30 dias: {resumo.dias} {resumo.dias === 1 ? "dia contado" : "dias contados"}{resumo.dias > 0 && `, média ${fmtMin(resumo.media)}`}, {resumo.vitorias} {resumo.vitorias === 1 ? "vitória" : "vitórias"}.</p>
@@ -54,7 +54,7 @@ export function Historico({ rota }: { rota: Rota }) {
               <span className="rot">{d === hoje ? "hoje" : rotuloDia(d)}</span>
               <span className="meio">
                 {ganhou && <Icone nome="coroa" size={14} className="ouro" title="Primeiro do dia" />}
-                {c && blind && <small className="nao-conta">não conta (escudo)</small>}
+                {c && (emFestival(d) ? <small className="nao-conta">não conta (festa)</small> : blind && <small className="nao-conta">não conta (escudo)</small>)}
               </span>
               <span className="hora peq">{c ? fmtMin(minutosDoDia(c.at)) : "ainda não"}</span>
             </div>

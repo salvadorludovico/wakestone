@@ -21,11 +21,12 @@ service cloud.firestore {
     match /acordei_users/{uid} {
       function perfilValido() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['username', 'nick', 'char', 'shield', 'grupo', 'createdAt'])
+        return d.keys().hasOnly(['username', 'nick', 'char', 'shield', 'gorro', 'grupo', 'createdAt'])
           && d.username == request.auth.token.email.split('@')[0]
           && d.nick is string && d.nick.size() >= 2 && d.nick.size() <= 20
-          && d.char in ['louva', 'sapo', 'lagarto', 'tartaruga', 'gnomo', 'orc', 'anao', 'goblin']
+          && d.char in ['louva', 'sapo', 'lagarto', 'tartaruga', 'gnomo', 'orc', 'anao', 'goblin', 'escudeiro', 'feiticeira', 'cavaleiro', 'arqueira', 'domador', 'esqueleto']
           && d.shield is bool
+          && (!('gorro' in d) || d.gorro is bool)
           && d.grupo == 'global';
       }
       allow read: if acordeiLogado();
@@ -81,12 +82,18 @@ service cloud.firestore {
     // Mercador: uma compra por documento, criada pela própria pessoa, só de item do catálogo (CATALOGO em src/lib/dominio.ts) e pelo preço dele. Sem edição nem desfazer.
     // Lacuna conhecida: as regras não somam o ouro de ninguém (o saldo vem dos check-ins e das metas, que o Firestore não consegue ler em conta), então "tem saldo" é conferido no app. É um app de amigos; ver docs/decisoes.md.
     match /acordei_compras/{id} {
+      // Gorro de Inverno: só de 24/12 a 01/01 (meia-noite de Brasília, UTC-3) e uma vez por pessoa (id uid_gorro, sem edição).
+      function festaAberta() { return request.time >= timestamp.date(2026, 12, 24) + duration.value(3, 'h') && request.time < timestamp.date(2027, 1, 2) + duration.value(3, 'h'); }
+      function itemValido() {
+        let d = request.resource.data;
+        return (d.item == 'magicka' && d.preco == 25)
+          || (d.item == 'gorro' && d.preco == 10 && id == request.auth.uid + '_gorro' && festaAberta());
+      }
       allow read: if acordeiLogado();
       allow create: if acordeiLogado() && acordeiTemPerfil()
         && request.resource.data.keys().hasOnly(['uid', 'item', 'preco', 'at'])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.item == 'magicka'
-        && request.resource.data.preco == 25
+        && itemValido()
         && request.resource.data.at == request.time;
     }
   }

@@ -19,7 +19,8 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--tx); }
+html { background: var(--bg); }
+html, body { margin: 0; color: var(--tx); }
 body { font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; min-height: 100dvh; -webkit-tap-highlight-color: transparent; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -226,3 +227,29 @@ details.regras-ouro-d summary::-webkit-details-marker { display: none; }
 details.regras-ouro-d summary::after { content: "›"; transition: transform .15s; }
 details.regras-ouro-d[open] summary::after { transform: rotate(90deg); }
 .rotulo-coluna { text-align: right; font-size: 11px; color: var(--tx2); margin: 0 4px -4px; }
+
+/* Festival de Inverno */
+.neve { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; contain: strict; }
+.neve i { position: absolute; top: -8px; background: #e8f2ff; animation: cair linear infinite; }
+@keyframes cair { from { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(14px, 52vh, 0); } to { transform: translate3d(0, 104vh, 0); } }
+.neve.parada i { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .neve { display: none; } }
+.faixa { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 3px solid var(--line); border-radius: 6px; background: linear-gradient(#27456e, #1d2c4d); color: #e8f2ff; box-shadow: 0 4px 0 var(--line); }
+.faixa .px { font-size: 10px; flex: 1; }
+.faixa .resta { font-size: 12px; white-space: nowrap; }
+.faixa .info { color: #cfe6ff; }
+@media (max-width: 374px) { .faixa .px { font-size: 8px; } }
+.chefe { display: flex; gap: 10px; align-items: center; position: relative; }
+.chefe-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.vida { position: relative; height: 18px; background: var(--bg); border: 3px solid var(--line); border-radius: 4px; overflow: hidden; }
+.vida i { display: block; height: 100%; background: linear-gradient(#ff7b6b, #c4453a); transition: width .6s; }
+.dano { position: absolute; right: 40px; top: -12px; font-family: var(--px); font-size: 18px; color: #fff1a8; text-shadow: 3px 3px 0 var(--line); animation: subir 2.4s ease-out forwards; }
+@keyframes subir { from { transform: translateY(10px); opacity: 1; } 70% { opacity: 1; } to { transform: translateY(-12px); opacity: 0; } }
+.presente { display: flex; align-items: center; gap: 12px; }
+.presente b { flex: 1; }
+.folha-presente { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.descanso { display: flex; gap: 12px; align-items: center; }
+.descanso div { display: flex; flex-direction: column; }
+.turma { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.conquistas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.conquistas .cartao { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }

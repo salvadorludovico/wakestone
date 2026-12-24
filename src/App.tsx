@@ -1,6 +1,8 @@
 import { DadosProvider, useDados } from "./lib/dados";
 import { irPara, useRota, type Aba } from "./lib/route";
 import { Icone, type NomeIcone } from "./components/ui";
+import { Neve } from "./components/Neve";
+import { emFestival } from "./lib/dominio";
 import { Entrar } from "./screens/Entrar";
 import { Onboarding } from "./screens/Onboarding";
 import { Hoje } from "./screens/Hoje";
@@ -19,13 +21,14 @@ const ABAS: { aba: Aba; rotulo: string; icone: NomeIcone; hash: string }[] = [
 ];
 
 function Conteudo() {
-  const { user, perfil } = useDados();
+  const { user, perfil, hoje } = useDados();
   const rota = useRota();
   if (user === undefined || (user && perfil === undefined)) return <main className="tela centro"><p className="px">Acordando...</p></main>;
   if (!user) return <Entrar />;
   if (!perfil) return <Onboarding />;
   return (
     <>
+      {emFestival(hoje) && <Neve />}
       {rota.aba === "hoje" && <Hoje />}
       {rota.aba === "ranking" && <Ranking rota={rota} />}
       {rota.aba === "mercador" && <Mercador />}

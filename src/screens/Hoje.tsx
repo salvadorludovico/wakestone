@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { desfazerAcordei, registrarAcordei, useDados } from "../lib/dados";
-import { DESFAZER_MS, JANELA, estadoJanela, fmtMin, isDiaBlindavel, minutosDoDia, conta } from "../lib/dominio";
+import { DESFAZER_MS, JANELA, estadoJanela, fmtMin, isDiaBlindavel, minutosDoDia, conta, emFestival, usaGorro, primeiroSol, FESTIVAL, danoDe } from "../lib/dominio";
 import { irPara } from "../lib/route";
 import { Cartao, Escudo, Icone, Sprite, Titulo } from "../components/ui";
 import { ContadorOuro } from "../components/Ouro";
+import { CartaoYeti, Faixa, Medalha, Presente, TrofeuGanho } from "../components/Festa";
 
 const fmtData = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" });
 
 export function Hoje() {
-  const { user, perfil, perfis, checkins, agora, hoje } = useDados();
+  const { user, perfil, perfis, checkins, compras, agora, hoje } = useDados();
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   if (!user || !perfil) return null;
@@ -37,7 +38,8 @@ export function Hoje() {
     finally { setOcupado(false); }
   }
 
-  const bloqueado = perfil.shield && isDiaBlindavel(hoje);
+  const festa = emFestival(hoje);
+  const bloqueado = !festa && perfil.shield && isDiaBlindavel(hoje);
 
   return (
     <main className="tela">
@@ -49,10 +51,18 @@ export function Hoje() {
         <ContadorOuro />
       </header>
 
+      {festa && (
+        <>
+          <Faixa />
+          <CartaoYeti />
+          {hoje === FESTIVAL.fim && primeiroSol(user.uid, checkins) && meu && <Medalha hora={fmtMin(minutosDoDia(meu.at))} />}
+        </>
+      )}
+
       <Cartao className="heroi" destaque>
         {meu ? (
           <>
-            <Sprite char={perfil.char} pose="acordado" size={112} />
+            <Sprite char={perfil.char} pose="acordado" size={112} gorro={usaGorro(perfil, compras)} />
             <p className="px pequeno">Bom dia, {perfil.nick}!</p>
             <p className="hora">{fmtMin(minutosDoDia(meu.at))}</p>
             {bloqueado && <p className="sub">Hoje não conta no seu ranking (escudo).</p>}
@@ -60,7 +70,7 @@ export function Hoje() {
           </>
         ) : (
           <>
-            <Sprite char={perfil.char} pose="dormindo" size={112} />
+            <Sprite char={perfil.char} pose="dormindo" size={112} gorro={usaGorro(perfil, compras)} />
             {janela === "aberta" && (
               <>
                 <button className="botao grande" disabled={ocupado} onClick={acordei}>{ocupado ? "..." : "Acordei!"}</button>
@@ -73,14 +83,17 @@ export function Hoje() {
         {erro && <p className="erro" role="alert">{erro}</p>}
       </Cartao>
 
+      {festa && meu && <Presente />}
+      {festa && <TrofeuGanho />}
+
       <Titulo>Já acordaram ({acordaram.length})</Titulo>
       {acordaram.length === 0 && <p className="vazio">Ninguém acordou ainda. Seja o primeiro!</p>}
       <div className="lista">
         {acordaram.map(({ c, p }, i) => (
           <Cartao key={c.uid} destaque={c.uid === user.uid} className="linha" onClick={() => irPara(`#/historico/${p.uid}`)}>
             <span className={`pos ${i === 0 ? "ouro" : ""}`}>{i === 0 ? <Icone nome="coroa" size={16} /> : `${i + 1}º`}</span>
-            <Sprite char={p.char} pose="acordado" size={48} />
-            <span className="nome"><span>{p.nick}{p.shield && <Escudo />}</span>{!conta(p, hoje) && <small>não conta hoje</small>}</span>
+            <Sprite char={p.char} pose="acordado" size={48} gorro={usaGorro(p, compras)} />
+            <span className="nome"><span>{p.nick}{p.shield && <Escudo />}</span>{festa ? <small>−{danoDe(c.at)} no Yeti{hoje === FESTIVAL.fim && primeiroSol(p.uid, checkins) && " · medalha"}</small> : !conta(p, hoje) && <small>não conta hoje</small>}</span>
             <span className="hora peq">{fmtMin(minutosDoDia(c.at))}</span>
           </Cartao>
         ))}
@@ -90,8 +103,8 @@ export function Hoje() {
       <div className="lista">
         {dormindo.map(p => (
           <Cartao key={p.uid} className="linha dorme" onClick={() => irPara(`#/historico/${p.uid}`)}>
-            <Sprite char={p.char} pose="dormindo" size={48} />
-            <span className="nome"><span>{p.nick}{p.shield && <Escudo />}</span>{!conta(p, hoje) && <small>descansando hoje (escudo)</small>}</span>
+            <Sprite char={p.char} pose="dormindo" size={48} gorro={usaGorro(p, compras)} />
+            <span className="nome"><span>{p.nick}{p.shield && <Escudo />}</span>{!festa && !conta(p, hoje) && <small>descansando hoje (escudo)</small>}</span>
             <span className="zzz px">zzz</span>
           </Cartao>
         ))}

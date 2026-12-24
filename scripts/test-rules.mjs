@@ -10,11 +10,13 @@ const ROOT = `projects/${PROJECT}/databases/(default)/documents`;
 const BASE = `http://${HOST}/v1/${ROOT}`;
 
 const JANELA = "return h >= 3;";
+const FESTA = /return request\.time >= timestamp\.date\(2026, 12, 24\)[^;]*;/;
 const fonte = fs.readFileSync(process.env.REGRAS ?? "firestore.rules", "utf8");
+if (!FESTA.test(fonte)) { console.error("A janela da festa mudou em firestore.rules; ajuste FESTA no teste."); process.exit(1); }
 if (!fonte.includes(JANELA)) { console.error("A condição da janela mudou em firestore.rules; ajuste JANELA no teste."); process.exit(1); }
-async function regras(janela) {
+async function regras(janela, festa = false) {
   const r = await fetch(`http://${HOST}/emulator/v1/projects/${PROJECT}:securityRules`, {
-    method: "PUT", body: JSON.stringify({ rules: { files: [{ name: "firestore.rules", content: fonte.replace(JANELA, `return ${janela};`) }] } })
+    method: "PUT", body: JSON.stringify({ rules: { files: [{ name: "firestore.rules", content: fonte.replace(JANELA, `return ${janela};`).replace(FESTA, `return ${festa};`) }] } })
   });
   if (!r.ok) throw new Error(`Não carregou as regras: ${await r.text()}`);
 }
@@ -160,6 +162,23 @@ await no("compra: editar", commit("ana", patch("acordei_compras/c1", { preco: 0 
 await no("compra: desfazer", commit("ana", del("acordei_compras/c1")));
 await ok("compras: leitura logada", read("bia", "acordei_compras/c1"));
 await no("compras: leitura sem login", read(null, "acordei_compras/c1"));
+
+// ---------- Festival: gorro, personagens novos, toggle ----------
+for (const char of ["escudeiro", "feiticeira", "cavaleiro", "arqueira", "domador", "esqueleto"]) await ok(`perfil: ${char}`, commit("ana", patch("acordei_users/ana", { char }, ["char"])));
+await ok("perfil: tirar o gorro", commit("ana", patch("acordei_users/ana", { gorro: false }, ["gorro"])));
+await ok("perfil: pôr o gorro", commit("ana", patch("acordei_users/ana", { gorro: true }, ["gorro"])));
+await no("perfil: gorro não booleano", commit("ana", patch("acordei_users/ana", { gorro: "sim" }, ["gorro"])));
+const gorro = (uid, extra = {}, id = `${uid}_gorro`) => compra(uid, { item: "gorro", preco: 10, ...extra }, id);
+await regras(true, false);
+await no("gorro: fora da festa", gorro("ana"));
+await regras(true, true);
+await no("gorro: preço errado", gorro("ana", { preco: 25 }));
+await no("gorro: id livre (compraria duas vezes)", gorro("ana", {}, "g9"));
+await no("gorro: id de outra pessoa", gorro("bia", {}, "ana_gorro"));
+await ok("gorro: comprar na festa", gorro("ana"));
+await no("gorro: comprar de novo", gorro("ana"));
+await ok("compra: Magicka continua na festa", compra("ana", {}, "c9"));
+await regras(true);
 
 // ---------- Início do dia ----------
 await regras(false);

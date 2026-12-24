@@ -1,6 +1,6 @@
 // Teste das regras puras (npm test). Sem dependências: node --experimental-strip-types.
 import assert from "node:assert/strict";
-import { dayKey, minutosDoDia, fmtMin, addDays, weekday, isDiaBlindavel, estadoJanela, ranking, bonusMeta, metaDoDia, parseHora, SEM_META, ouroDosDias, ouroGanho, saldoOuro, sequenciaMeta, type Meta, type Compra, vencedoresPorDia, linhas, normalizaUsuario, USUARIO_RE, type Perfil, type Checkin } from "../src/lib/dominio.ts";
+import { dayKey, minutosDoDia, fmtMin, addDays, weekday, isDiaBlindavel, estadoJanela, ranking, bonusMeta, metaDoDia, parseHora, SEM_META, ouroDosDias, ouroGanho, saldoOuro, sequenciaMeta, type Meta, type Compra, vencedoresPorDia, linhas, emFestival, diaDoRanking, yeti, danoDe, presenteDe, primeiroSol, trofeuDeGelo, temGorro, usaGorro, aVenda, itemDe, normalizaUsuario, USUARIO_RE, type Perfil, type Checkin } from "../src/lib/dominio.ts";
 
 let n = 0;
 const t = (nome: string, f: () => void) => { f(); n++; console.log("ok", nome); };
@@ -165,4 +165,59 @@ t("sequência da meta: pula o fim de semana blindado, quebra em falta e meta per
   assert.equal(s(false, [C("a", "2026-12-21", "06:30")]), 0); // meta perdida hoje
   assert.equal(s(false, []), 0);
 });
+t("festival: datas, ranking parado em 23/12 e dias da festa fora das contas", () => {
+  assert.deepEqual(["2026-12-23", "2026-12-24", "2027-01-01", "2027-01-02"].map(emFestival), [false, true, true, false]);
+  assert.equal(diaDoRanking("2026-12-23"), "2026-12-23");
+  assert.equal(diaDoRanking("2026-12-30"), "2026-12-23");
+  assert.equal(diaDoRanking("2027-01-02"), "2027-01-02");
+  const cs = [C("ana", "2026-12-23", "06:00"), C("ana", "2026-12-28", "04:00"), C("ana", "2027-01-02", "08:00")];
+  const durante = ranking([P("ana")], cs, "2026-12-31", 7).ranqueados[0];
+  assert.equal(fmtMin(durante.media), "06:00");
+  const depois = ranking([P("ana")], cs, "2027-01-02", 30).ranqueados[0];
+  assert.equal(depois.dias, 2);
+});
+t("festival: sequência de metas não quebra, meta cumprida soma", () => {
+  const metas: Meta[] = [{ uid: "ana", desde: "2026-12-01", min: 7 * 60 }];
+  const cs = [C("ana", "2026-12-22", "06:00"), C("ana", "2026-12-23", "06:00"), C("ana", "2026-12-25", "06:00"), C("ana", "2026-12-26", "11:00"), C("ana", "2027-01-02", "06:00")];
+  assert.equal(sequenciaMeta(P("ana"), cs, metas, "2026-12-27"), 3);
+  assert.equal(sequenciaMeta(P("ana"), cs, metas, "2027-01-02"), 4);
+});
+t("Yeti: dano pela hora, vida por pessoa ativa, prêmio de 15 num dia só", () => {
+  assert.deepEqual(["07:00", "07:01", "09:00", "09:01", "12:00", "12:01"].map(h => danoDe(em("2026-12-24", h))), [30, 25, 25, 20, 20, 15]);
+  const base = [C("ana", "2026-12-10", "06:00"), C("bia", "2026-12-23", "06:00"), C("velho", "2026-12-09", "06:00")];
+  assert.equal(yeti(base).max, 240);
+  const golpes = Array.from({ length: 4 }, (_, i) => [C("ana", `2026-12-${24 + i}`, "06:00"), C("bia", `2026-12-${24 + i}`, "06:00")]).flat();
+  const y = yeti([...base, ...golpes]);
+  assert.deepEqual([y.hp, y.caiuEm], [0, "2026-12-27"]);
+  assert.equal(trofeuDeGelo("ana", y), true);
+  assert.equal(trofeuDeGelo("velho", y), false);
+  const ouro = ouroDosDias("ana", [...base, ...golpes], []);
+  assert.deepEqual(ouro.filter(d => d.chefe).map(d => [d.day, d.chefe]), [["2026-12-27", 15]]);
+  assert.equal(yeti(base).hp, 240);
+});
+t("presente: 1 a 5 só na festa, sempre o mesmo, e conta no ouro", () => {
+  const vistos = new Set<number>();
+  for (let i = 0; i < 200; i++) vistos.add(presenteDe(`u${i}`, "2026-12-25"));
+  assert.deepEqual([...vistos].sort(), [1, 2, 3, 4, 5]);
+  assert.equal(presenteDe("ana", "2026-12-25"), presenteDe("ana", "2026-12-25"));
+  assert.equal(presenteDe("ana", "2026-12-23"), 0);
+  const d = ouroDosDias("ana", [C("ana", "2026-12-25", "06:00")], [])[0];
+  assert.equal(d.total, 1 + d.presente + d.chefe);
+});
+t("Primeiro Sol: só 01/01 antes do meio-dia", () => {
+  assert.equal(primeiroSol("ana", [C("ana", "2027-01-01", "11:59")]), true);
+  assert.equal(primeiroSol("ana", [C("ana", "2027-01-01", "12:00")]), false);
+  assert.equal(primeiroSol("ana", [C("ana", "2026-12-31", "06:00")]), false);
+});
+t("gorro: 10 de ouro, só na festa, fica para sempre e dá para tirar", () => {
+  const g = itemDe("gorro")!;
+  assert.equal(g.preco, 10);
+  assert.deepEqual(["2026-12-23", "2026-12-24", "2027-01-01", "2027-01-02"].map(d => aVenda(g, d)), [false, true, true, false]);
+  const compras: Compra[] = [{ id: "ana_gorro", uid: "ana", item: "gorro", preco: 10, at: new Date() }];
+  assert.equal(temGorro("ana", compras), true);
+  assert.equal(usaGorro(P("ana"), compras), true);
+  assert.equal(usaGorro({ ...P("ana"), gorro: false }, compras), false);
+  assert.equal(usaGorro(P("bia"), compras), false);
+});
+
 console.log(`${n} grupos de teste passaram`);
