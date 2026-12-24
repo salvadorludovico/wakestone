@@ -30,6 +30,7 @@ const token = (uid, email) => uid === "owner" ? "owner" : `${b64({ alg: "none", 
 const headers = (uid, email) => ({ "content-type": "application/json", ...(uid ? { authorization: `Bearer ${token(uid, email)}` } : {}) });
 
 const enc = v => v === null ? { nullValue: null }
+  : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } }
   : typeof v === "string" ? { stringValue: v }
   : typeof v === "boolean" ? { booleanValue: v }
   : typeof v === "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
@@ -162,6 +163,54 @@ await no("compra: editar", commit("ana", patch("acordei_compras/c1", { preco: 0 
 await no("compra: desfazer", commit("ana", del("acordei_compras/c1")));
 await ok("compras: leitura logada", read("bia", "acordei_compras/c1"));
 await no("compras: leitura sem login", read(null, "acordei_compras/c1"));
+
+// ---------- Mural: sugestões ----------
+const oferta = (uid, preco = 30, recado = "") => ({ uid, preco, recado });
+const sugestao = (uid, id, extra = {}, agora = ["at"]) => commit(uid, set(`acordei_sugestoes/${id}`, { uid, nome: "Café na padaria", detalhe: "", ofertas: [oferta(uid)], ...extra }, agora));
+const contra = (uid, id, ofertas) => commit(uid, patch(`acordei_sugestoes/${id}`, { ofertas }, ["ofertas"]));
+const aceite = (uid, id, na, por = uid, extra = {}) => commit(uid, patch(`acordei_sugestoes/${id}`, { aceitaPor: por, aceitaNa: na, ...extra }, ["aceitaPor", "aceitaNa", ...Object.keys(extra)]));
+const doMural = (uid, item, preco, id) => compra(uid, { item, preco }, id);
+await ok("mural: sugerir", sugestao("ana", "s1"));
+await no("mural: em nome de outra pessoa", sugestao("bia", "s2", { uid: "ana" }));
+await no("mural: sem perfil", sugestao("caio", "s2"));
+await no("mural: preço 0", sugestao("ana", "s2", { ofertas: [oferta("ana", 0)] }));
+await no("mural: preço 201", sugestao("ana", "s2", { ofertas: [oferta("ana", 201)] }));
+await no("mural: preço quebrado", sugestao("ana", "s2", { ofertas: [oferta("ana", 1.5)] }));
+await no("mural: nome de 1 letra", sugestao("ana", "s2", { nome: "x" }));
+await no("mural: nome de 31 letras", sugestao("ana", "s2", { nome: "x".repeat(31) }));
+await no("mural: detalhe de 61 letras", sugestao("ana", "s2", { detalhe: "x".repeat(61) }));
+await no("mural: já nasce aceita", sugestao("ana", "s2", { aceitaPor: "bia" }));
+await no("mural: oferta em nome de outra pessoa", sugestao("ana", "s2", { ofertas: [oferta("bia")] }));
+await no("mural: hora digitada", sugestao("ana", "s2", { at: new Date() }, []));
+await no("mural: comprar antes do aceite", doMural("bia", "s1", 30, "m1"));
+await no("mural: aceitar a própria", aceite("ana", "s1", 1));
+await no("mural: contrapor a própria", contra("ana", "s1", [oferta("ana"), oferta("ana", 10)]));
+await no("mural: contrapor apagando o histórico", contra("bia", "s1", [oferta("bia", 15)]));
+await no("mural: contrapor mudando o histórico", contra("bia", "s1", [oferta("ana", 1), oferta("bia", 15)]));
+await no("mural: contraproposta em nome de outra pessoa", contra("bia", "s1", [oferta("ana"), oferta("ana", 15)]));
+await no("mural: recado de 41 letras", contra("bia", "s1", [oferta("ana"), oferta("bia", 15, "x".repeat(41))]));
+await ok("mural: contraproposta com recado", contra("bia", "s1", [oferta("ana"), oferta("bia", 15, "vale 15")]));
+await no("mural: quem contrapôs não aceita", aceite("bia", "s1", 2));
+await no("mural: aceitar oferta que já mudou", aceite("ana", "s1", 1));
+await no("mural: aceitar em nome de outra pessoa", aceite("ana", "s1", 2, "bia"));
+await no("mural: aceitar mudando o nome", aceite("ana", "s1", 2, "ana", { nome: "Outra" }));
+await ok("mural: quem sugeriu contrapõe de volta", contra("ana", "s1", [oferta("ana"), oferta("bia", 15, "vale 15"), oferta("ana", 20)]));
+await ok("mural: a outra pessoa aceita", aceite("bia", "s1", 3));
+await no("mural: aceitar de novo", aceite("bia", "s1", 3));
+await no("mural: contrapor depois do aceite", contra("bia", "s1", [oferta("ana"), oferta("bia", 15, "vale 15"), oferta("ana", 20), oferta("bia", 1)]));
+await no("mural: retirar depois do aceite", commit("ana", del("acordei_sugestoes/s1")));
+await no("mural: comprar por preço antigo", doMural("bia", "s1", 30, "m1"));
+await ok("mural: comprar pelo preço aceito", doMural("bia", "s1", 20, "m1"));
+await ok("mural: quem sugeriu também compra, quantas vezes quiser", doMural("ana", "s1", 20, "m2"));
+await ok("mural: comprar de novo", doMural("ana", "s1", 20, "m3"));
+await sugestao("ana", "s3");
+await no("mural: retirar a de outra pessoa", commit("bia", del("acordei_sugestoes/s3")));
+await ok("mural: retirar a própria", commit("ana", del("acordei_sugestoes/s3")));
+await sugestao("ana", "magicka", { ofertas: [oferta("ana", 1)] });
+await aceite("bia", "magicka", 1);
+await no("mural: sugestão com id do catálogo não muda o preço", doMural("bia", "magicka", 1, "m4"));
+await ok("mural: leitura logada", read("bia", "acordei_sugestoes/s1"));
+await no("mural: leitura sem login", read(null, "acordei_sugestoes/s1"));
 
 // ---------- Festival: gorro, personagens novos, toggle ----------
 for (const char of ["escudeiro", "feiticeira", "cavaleiro", "arqueira", "domador", "esqueleto"]) await ok(`perfil: ${char}`, commit("ana", patch("acordei_users/ana", { char }, ["char"])));

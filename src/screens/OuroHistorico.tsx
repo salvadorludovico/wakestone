@@ -7,7 +7,7 @@ const pessoas = (n: number) => (n === 1 ? "1 pessoa acordou depois de você" : `
 
 /** O histórico de ouro de quem está logado: por dia, o que rendeu o registro, as pessoas depois, a meta e o que foi gasto. */
 export function OuroHistorico() {
-  const { user, checkins, metas, compras, hoje } = useDados();
+  const { user, checkins, metas, compras, sugestoes, hoje } = useDados();
   if (!user) return null;
   const dias = ouroDosDias(user.uid, checkins, metas);
   const minhas = compras.filter(c => c.uid === user.uid);
@@ -51,7 +51,7 @@ export function OuroHistorico() {
                   </>
                 )}
                 {gastos.map(c => (
-                  <div key={c.id} className="ouro-lin"><span>Comprou {itemDe(c.item)?.nome ?? c.item}</span><span className="mais neg">−{c.preco}</span></div>
+                  <div key={c.id} className="ouro-lin"><span>Comprou {itemDe(c.item, sugestoes)?.nome ?? c.item}</span><span className="mais neg">−{c.preco}</span></div>
                 ))}
               </div>
             </Cartao>

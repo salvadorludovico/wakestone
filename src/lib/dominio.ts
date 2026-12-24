@@ -212,7 +212,48 @@ export const aVenda = (i: Item, hoje: string): boolean => !i.sazonal || (hoje >=
 export const temGorro = (uid: string, compras: Compra[]): boolean => compras.some(c => c.uid === uid && c.item === "gorro");
 /** O gorro comprado vai na cabeça, a não ser que a pessoa o tire no Perfil. */
 export const usaGorro = (p: Pick<Perfil, "uid" | "gorro">, compras: Compra[]): boolean => p.gorro !== false && temGorro(p.uid, compras);
-export const itemDe = (id: string): Item | undefined => CATALOGO.find(i => i.id === id);
+
+// ---------- Mural: itens sugeridos ----------
+// Qualquer pessoa sugere um item e um preço. Quem não fez a última oferta aceita ou contrapropõe; aceito, o item vai para a prateleira.
+/** Limites de uma sugestão. Também estão em firestore.rules. Mudou aqui, mude lá. */
+export const SUGESTAO = { precoMin: 1, precoMax: 200, nomeMin: 2, nome: 30, detalhe: 60, recado: 40, ofertas: 50 };
+
+export interface Oferta {
+  uid: string;
+  preco: number;
+  recado: string;
+}
+export interface Sugestao {
+  id: string;
+  /** Quem sugeriu. */
+  uid: string;
+  nome: string;
+  detalhe: string;
+  /** Da primeira (de quem sugeriu) à que está valendo. */
+  ofertas: Oferta[];
+  aceitaPor?: string;
+  at: Date;
+}
+export const ofertaAtual = (s: Sugestao): Oferta => s.ofertas[s.ofertas.length - 1];
+/** Aceitar ou contrapropor: qualquer um, menos quem fez a oferta que está valendo. */
+export const podeResponder = (s: Sugestao, uid: string): boolean => !s.aceitaPor && ofertaAtual(s).uid !== uid;
+export const podeRetirar = (s: Sugestao, uid: string): boolean => !s.aceitaPor && s.uid === uid;
+
+/** Um item da prateleira: do catálogo ou vindo do mural. */
+export interface Produto extends Item {
+  /** Só nos itens do mural. */
+  sugestao?: { autor: string; recado: string };
+}
+const produtoDe = (s: Sugestao): Produto => ({ id: s.id, nome: s.nome, texto: s.detalhe, preco: ofertaAtual(s).preco, sugestao: { autor: s.uid, recado: ofertaAtual(s).recado } });
+/** O que está à venda hoje: o sazonal primeiro, o catálogo, e o que veio do mural (do mais antigo ao mais novo). */
+export const prateleira = (sugestoes: Sugestao[], hoje: string): Produto[] => [
+  ...CATALOGO.filter(i => aVenda(i, hoje)).sort((a, b) => Number(!!b.sazonal) - Number(!!a.sazonal)),
+  ...sugestoes.filter(s => s.aceitaPor).sort((a, b) => a.at.getTime() - b.at.getTime()).map(produtoDe)
+];
+export const itemDe = (id: string, sugestoes: Sugestao[] = []): Produto | undefined => {
+  const s = sugestoes.find(x => x.id === id && x.aceitaPor);
+  return CATALOGO.find(i => i.id === id) ?? (s && produtoDe(s));
+};
 
 /** Limites do seletor de meta (as regras aceitam de 03:00 a 23:59). */
 export const META = { min: 4 * 60, max: 12 * 60, passo: 15, padrao: 6 * 60 };

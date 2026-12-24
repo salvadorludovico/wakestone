@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { comprar, useDados } from "../lib/dados";
-import { CATALOGO, fmtMin, itemDe, minutosDoDia, saldoOuro, dayKey, rotuloDia, aVenda, temGorro, usaGorro, emFestival, type Item } from "../lib/dominio";
+import { fmtMin, itemDe, minutosDoDia, prateleira, saldoOuro, dayKey, rotuloDia, temGorro, usaGorro, emFestival, type Produto } from "../lib/dominio";
 import { Cartao, Icone, Moeda, Sprite, Titulo } from "../components/ui";
 import { ContadorOuro, Folha } from "../components/Ouro";
+import { Mural } from "../components/Mural";
 
 export function Mercador() {
-  const { user, perfil, perfis, checkins, metas, compras, hoje } = useDados();
-  const [escolhido, setEscolhido] = useState<Item | null>(null);
+  const { user, perfil, perfis, checkins, metas, compras, sugestoes, hoje } = useDados();
+  const [escolhido, setEscolhido] = useState<Produto | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -20,7 +21,7 @@ export function Mercador() {
     // O saldo é conferido aqui (as regras do Firestore não somam ouro): ver docs/decisoes.md.
     if (saldo < escolhido.preco) return setErro("Ouro insuficiente.");
     setOcupado(true); setErro("");
-    try { await comprar(user!.uid, escolhido.id); setAviso(escolhido.id === "gorro" ? "Gorro na cabeça!" : `${escolhido.nome} comprada! Avise a turma.`); setEscolhido(null); }
+    try { await comprar(user!.uid, escolhido); setAviso(escolhido.id === "gorro" ? "Gorro na cabeça!" : `Comprou ${escolhido.nome}! Avise a turma.`); setEscolhido(null); }
     catch { setErro("Não foi possível comprar agora. Tente de novo."); }
     finally { setOcupado(false); }
   }
@@ -38,14 +39,20 @@ export function Mercador() {
       </div>
 
       <Titulo>Na prateleira</Titulo>
-      {CATALOGO.filter(i => aVenda(i, hoje)).sort((a, b) => Number(!!b.sazonal) - Number(!!a.sazonal)).map(item => {
+      {prateleira(sugestoes, hoje).map(item => {
         const tem = item.id === "gorro" && temGorro(user.uid, compras);
         const falta = item.preco - saldo;
+        const autor = item.sugestao && por.get(item.sugestao.autor);
         return (
           <Cartao key={item.id} className="item" destaque={!!item.sazonal}>
             <div className="item-topo">
-              {item.id === "gorro" ? <Sprite char={perfil.char} pose="acordado" size={72} gorro /> : <span className="item-selo"><Icone nome="chapeu" size={28} /></span>}
-              <div><b>{item.nome}</b><p className="sub">{item.texto}</p></div>
+              {item.id === "gorro" ? <Sprite char={perfil.char} pose="acordado" size={72} gorro /> : <span className="item-selo"><Icone nome={item.sugestao ? "pergaminho" : "chapeu"} size={28} /></span>}
+              <div className="item-texto">
+                <b>{item.nome}</b>
+                {item.texto && <p className="sub">{item.texto}</p>}
+                {item.sugestao?.recado && <p className="recado">“{item.sugestao.recado}”</p>}
+                {item.sugestao && <span className="autor"><Sprite char={autor?.char ?? "sapo"} pose="acordado" size={28} gorro={!!autor && usaGorro(autor, compras)} />{item.sugestao.autor === user.uid ? "ideia sua" : `ideia de ${autor?.nick ?? "alguém"}`}</span>}
+              </div>
             </div>
             <div className="item-base">
               <span className="ficha-ouro grande"><Moeda size={26} />{item.preco}</span>
@@ -55,6 +62,8 @@ export function Mercador() {
         );
       })}
       {aviso && <p className="aviso-ok" role="status">{aviso}</p>}
+
+      <Mural />
 
       <Titulo>Compras recentes</Titulo>
       {compras.length === 0 && (
@@ -71,7 +80,7 @@ export function Mercador() {
           return (
             <Cartao key={c.id} className="linha">
               <Sprite char={p?.char ?? "sapo"} pose="acordado" size={40} gorro={!!p && usaGorro(p, compras)} />
-              <span className="nome"><span>{p?.nick ?? "Alguém"} comprou {itemDe(c.item)?.nome ?? c.item}</span><small>{dia === hoje ? "hoje" : rotuloDia(dia)}, {fmtMin(minutosDoDia(c.at))}</small></span>
+              <span className="nome"><span>{p?.nick ?? "Alguém"} comprou {itemDe(c.item, sugestoes)?.nome ?? c.item}</span><small>{dia === hoje ? "hoje" : rotuloDia(dia)}, {fmtMin(minutosDoDia(c.at))}</small></span>
             </Cartao>
           );
         })}
