@@ -353,6 +353,6 @@ export function textoAcordou(nick: string, c: Checkin, checkins: Checkin[]): str
 /** O dono (quem manda recados): uids separados por vírgula em VITE_DONO_UIDS. */
 export const ehDono = (uid: string, lista: string | undefined): boolean => !!lista && lista.split(",").map(x => x.trim()).includes(uid);
 
-/** Só os serviços de push dos navegadores: o servidor não faz pedido para endereço qualquer. A mesma conta está em firestore.rules. */
-export const ENDPOINT_RE = /^https:\/\/([a-z0-9-]+\.)*(fcm\.googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)\/.+$/;
+/** jmt17.google.com é o do Chrome Beta, Canary e do Chromium; o Chrome estável usa o fcm.googleapis.com. Só os serviços de push dos navegadores: o servidor não faz pedido para endereço qualquer. A mesma conta está em firestore.rules. */
+export const ENDPOINT_RE = /^https:\/\/([a-z0-9-]+\.)*(fcm\.googleapis\.com|jmt17\.google\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)\/.+$/;
 export const endpointValido = (e: unknown): e is string => typeof e === "string" && e.length <= 1000 && ENDPOINT_RE.test(e);

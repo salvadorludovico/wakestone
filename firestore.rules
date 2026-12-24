@@ -111,7 +111,7 @@ service cloud.firestore {
           && d.uid == request.auth.uid
           && id.matches(request.auth.uid + '_[0-9a-f]{64}')
           && d.endpoint is string && d.endpoint.size() <= 1000
-          && d.endpoint.matches('https://([a-z0-9-]+[.])*(fcm[.]googleapis[.]com|push[.]apple[.]com|push[.]services[.]mozilla[.]com|notify[.]windows[.]com)/.+')
+          && d.endpoint.matches('https://([a-z0-9-]+[.])*(fcm[.]googleapis[.]com|jmt17[.]google[.]com|push[.]apple[.]com|push[.]services[.]mozilla[.]com|notify[.]windows[.]com)/.+')
           && d.p256dh is string && d.p256dh.size() <= 200
           && d.auth is string && d.auth.size() <= 100
           && d.at == request.time;

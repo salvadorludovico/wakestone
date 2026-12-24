@@ -254,6 +254,8 @@ t("avisos: preferências, dono e endereços aceitos", () => {
   assert.equal(endpointValido("https://fcm.googleapis.com/fcm/send/x"), true);
   assert.equal(endpointValido("https://web.push.apple.com/x"), true);
   assert.equal(endpointValido("https://updates.push.services.mozilla.com/wpush/v2/x"), true);
+  assert.equal(endpointValido("https://jmt17.google.com/fcm/send/x"), true);
+  assert.equal(endpointValido("https://mail.google.com/x"), false);
   assert.equal(endpointValido("https://evil.com/fcm.googleapis.com/x"), false);
   assert.equal(endpointValido("http://fcm.googleapis.com/x"), false);
 });

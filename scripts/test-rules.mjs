@@ -187,6 +187,8 @@ const inscricao = (uid, extra = {}, id = `${uid}_${hash}`, agora = ["at"]) => co
 await ok("push: inscrever o próprio aparelho", inscricao("ana"));
 await ok("push: regravar o mesmo aparelho", inscricao("ana", { auth: "outro" }));
 await ok("push: endereço da Apple", inscricao("ana", { endpoint: "https://web.push.apple.com/QG" }, `ana_${"b".repeat(64)}`));
+await ok("push: endereço do Chromium e do Chrome Beta", inscricao("ana", { endpoint: "https://jmt17.google.com/fcm/send/abc" }));
+await no("push: outro endereço do google.com", inscricao("ana", { endpoint: "https://mail.google.com/x" }));
 await no("push: endereço de fora dos serviços de push", inscricao("ana", { endpoint: "https://exemplo.com/x" }));
 await no("push: domínio parecido", inscricao("ana", { endpoint: "https://evilfcm.googleapis.com.br/x" }));
 await no("push: sem https", inscricao("ana", { endpoint: "http://fcm.googleapis.com/x" }));
